@@ -1,11 +1,14 @@
 # Meals encoding, identity and evidence boundaries
 
+
 The executable scope and user fields are defined in
 [ordinary execution](ordinary-meals-execution.md),
 [the fixed intake schema](intake-fields.json) and
 [the runtime contract](fsm-runtime-contract.json). The full 19-entity,
 634-column export schema remains necessary for package validation and preservation;
-it does not enable authoring other categories. Historical broader research and
+that schema alone does not admit an unreviewed profile. The eight reviewed
+category profiles have their own authoring contracts and remaining limits;
+the Meals facts below do not establish another category's behavior. Historical broader research and
 qualification campaigns remain in Git/project history, outside the runtime package.
 
 ## Field encoding and managed values
@@ -62,3 +65,15 @@ qualification notices and per-run native approval/reconciliation requirements.
 Keep baseline descriptor/nonCSV bytes exact. [Metadata handling](metadata-contract.md)
 retains strict sequence drift as a finding; no arbitrary ordering equivalence,
 package-wide atomicity, guaranteed rollback or cleanup is established.
+
+## Accommodations authoring evidence
+
+[Accommodations profile](accommodations-profile.json) records the user-provided
+UI evidence and previously reviewed source snapshot restored from bebd2328e.
+The screenshots establish the requested fixed daily limit and reduced fields;
+the pinned source facts record category-specific portable keys and validators.
+They are not live CSV acceptance evidence. Date/Boolean encodings, managed DRAFT
+status, disabled determinant flags and explicit-empty serialization are an
+engineering extension of the existing authoring path. All Accommodations
+candidates disclose live reconciliation pending. Daily Limit? is workbook-only,
+grey and prefilled Yes; it is never mapped to a parent CSV flag.

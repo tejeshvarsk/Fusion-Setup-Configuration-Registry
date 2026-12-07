@@ -22,7 +22,6 @@ depends_on:
   - "shared.project-intake.scope-definition"
   - "shared.implementation-planning.offering-task-map-builder"
 uses_core:
-  - "core.fusion-dev.pillar-skill-gen"
   - "core.project-mgmt.project-state-manager"
 persists_project_state: true
 token_usage_tracking:
@@ -61,7 +60,8 @@ applicability:
     - "All"
   fusion_releases:
     - "Current Oracle Fusion Cloud release"
-side_effects: []
+side_effects:
+  - "Persists local offering scope and token-usage metadata in the selected project workspace."
 required_privileges: []
 ---
 
@@ -73,7 +73,9 @@ Coordinates implementation work for offering `Field Service` (`ORA_FIELD_SERVICE
 
 ## Routing Responsibility
 
-Use `core.fusion-dev.pillar-skill-gen` to create functional-area child skills registered under this offering in the effective catalog.
+Resolve the requested functional area against the effective catalog and route to
+its existing child `SKILL.md`. If the catalog entry has no packaged child skill,
+report the missing route and stop before execution.
 
 ## Functional Areas From Effective Catalog
 
@@ -86,3 +88,25 @@ Setup task count: `32`
 - `ORA_ASK_USERS_AND_SECURITY`: Users and Security
 - `ORA_FFS_FA_MOBILE_EXPERIENCE`: Mobile Experience
 - `ORA_FFS_FA_SCHEDULING_AND_DISPATCH`: Scheduling and Dispatch
+
+## Execution Responsibility Boundaries
+
+This offering skill owns scope, catalog navigation and delegation to the selected
+functional-area skill. Execution routes belong to the individual task workflows;
+there is no offering-wide direct-API, Data Loader or ESS default.
+
+The six packaged direct Spectra Configuration API tasks are owned by
+[Scheduling and Dispatch](scheduling-and-dispatch/SKILL.md). Its local runtime
+owns their workbook validation, immutable previews, task approval, no-retry
+execution and verification through the declared Core clients.
+
+[Users and Security](users-and-security/SKILL.md) retains its task-specific
+Data Loader, FSM and ESS delegation. It does not import or invoke the Scheduling
+and Dispatch API runtime. Catalog tasks without a packaged workflow remain
+explicit planning gaps; an API route must not be inferred for them.
+
+Keep general project initialization, prevalidation, authentication and Run Book
+creation in their selected router/shared/Core workflows. Each execution model
+retains its own input, identity, privilege, approval, failure and security checks.
+An unsupported task route blocks only the selected task; do not substitute a
+sibling functional area's executor.

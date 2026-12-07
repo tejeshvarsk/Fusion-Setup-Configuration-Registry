@@ -2,9 +2,18 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
+import { workbookPython } from "../../scripts/workbook_runtime.mjs";
 
 const skillDir = path.resolve(import.meta.dirname, "..");
 const catalog = JSON.parse(await fs.readFile(path.join(skillDir, "references/intake-fields.json"), "utf8"));
+function publishLocal(files) {
+  const payload = {files:Object.entries(files).map(([name,bytes]) => ({path:name,data:Buffer.from(bytes).toString("base64")}))};
+  const result = JSON.parse(execFileSync(workbookPython(),
+    ["-E","-s",path.join(skillDir,"scripts/artifact_publication.py"),"--publish-stdin"],
+    {input:JSON.stringify(payload),encoding:"utf8",maxBuffer:1024*1024}));
+  if (result.status !== "published" || result.files !== payload.files.length) throw new Error("Artifact publication failed");
+}
+
 const ROWS = 500;
 const INHERIT = catalog.inherit_all;
 
@@ -94,22 +103,89 @@ function createGuide(workbook) {
   sheet.freezePanes.freezeRows(4);
 }
 
-async function create(output) {
-  const { SpreadsheetFile, Workbook } = await import("@oai/artifact-tool");
+async function create(output, ebsPlan = null) {
+  const { SpreadsheetFile, Workbook } = await import("../../scripts/workbook_runtime.mjs");
   const workbook = Workbook.create();
   catalog.sections.forEach((section, index) => createSection(workbook, section, index));
   createGuide(workbook);
-  workbook.recalculate();
-  await fs.mkdir(path.dirname(output), {recursive:true});
-  await (await SpreadsheetFile.exportXlsx(workbook)).save(output);
-  for (const section of catalog.sections) {
-    const last = column(section.fields.length);
-    const image = await workbook.render({sheetName:section.sheet,range:`A1:${last}9`,scale:1,format:"png"});
-    await fs.writeFile(`${output}.${section.sheet.replaceAll(" ", "-")}.png`,new Uint8Array(await image.arrayBuffer()));
+  if (ebsPlan) {
+    for (const section of catalog.sections) workbook.worksheets.getItem(section.sheet).getRange("A5").values = [[""]];
+    for (const cell of ebsPlan.workbook_cells) {
+      const sheet = workbook.worksheets.getItem(cell.sheet);
+      sheet.getRange(`A${cell.row}`).values = [[cell.business_unit]];
+      sheet.getRange(`${column(cell.column - 1)}${cell.row}`).values = [[cell.value]];
+    }
   }
-  const image = await workbook.render({sheetName:"Field Guide",range:"A1:H10",scale:1,format:"png"});
-  await fs.writeFile(`${output}.Field-Guide.png`,new Uint8Array(await image.arrayBuffer()));
+  workbook.recalculate();
+  const exported = await SpreadsheetFile.exportXlsx(workbook);
+  const selections = catalog.sections.map(section => ({
+    sheetName: section.sheet, range: `A1:${column(section.fields.length)}9`, scale: 1,
+  }));
+  selections.push({sheetName: "Field Guide", range: "A1:H10", scale: 1});
+  const images = workbook.renderPreviews(selections);
+  const previews = {};
+  for (const [index, selection] of selections.entries()) {
+    previews[selection.sheetName] = Buffer.from(await images[index].arrayBuffer());
+  }
+  if (ebsPlan) {
+    const sidecars = exported.sidecars || [];
+    if (sidecars.length > 1 || sidecars.some(item => item.pathSuffix !== ".inspect.ndjson")) {
+      throw new Error("EBS workbook export contains unsupported sidecar files");
+    }
+    return {workbook:Buffer.from(exported.data).toString("base64"),
+      inspection:sidecars.length ? Buffer.from(sidecars[0].data).toString("base64") : null,
+      previews:Object.fromEntries(Object.entries(previews).map(([name,bytes]) => [name,bytes.toString("base64")]))};
+  }
+  const sidecars = exported.sidecars || [];
+  if (sidecars.length > 1 || sidecars.some(item => item.pathSuffix !== ".inspect.ndjson")) throw new Error("Unsupported workbook sidecar");
+  const files = {[output]:Buffer.from(exported.data)};
+  for (const sidecar of sidecars) files[`${output}${sidecar.pathSuffix}`] = Buffer.from(sidecar.data);
+  for (const [name,bytes] of Object.entries(previews)) files[`${output}.${name.replaceAll(" ", "-")}.png`] = bytes;
+  publishLocal(files);
   console.log(JSON.stringify({output,sheets:catalog.workbook_sheets,rows_per_input_sheet:ROWS}));
+}
+
+async function fromEbs() {
+  const python = workbookPython();
+  const parameters = ["-E","-s",path.join(skillDir,"scripts/ebs_system_options_intake.py"),
+    "--input",requiredArgument("--input"),"--decisions",requiredArgument("--decisions"),
+    "--environment",requiredArgument("--environment")];
+  const dryRun = args.includes("--dry-run");
+  const output = dryRun ? null : path.resolve(requiredArgument("--output"));
+  const reportPath = dryRun ? null : path.resolve(requiredArgument("--report"));
+  if (!dryRun) parameters.push("--project-root",requiredArgument("--project-root"),"--output",output,"--report",reportPath);
+  function invoke(extra = [], payload = null) {
+    const input = payload === null ? null : Buffer.from(JSON.stringify(payload),"utf8");
+    if (input && input.length > 32*1024*1024) {
+      const error = new Error("EBS publication exceeds the supported size");
+      error.failureClass = "input_validation";
+      error.stage = "system_options_ebs_intake";
+      throw error;
+    }
+    try {
+      return JSON.parse(execFileSync(python,[...parameters,...extra,
+        ...(input === null ? [] : ["--publication-bytes",String(input.length)])],{encoding:"utf8",maxBuffer:32*1024*1024,
+        ...(input === null ? {} : {input})}));
+    } catch (failure) {
+      let diagnostic;
+      try { diagnostic = JSON.parse(failure.stdout?.toString() || ""); } catch {}
+      const error = new Error("EBS preparation or artifact publication failed; inspect source decisions and safe project destinations before retrying.");
+      error.failureClass = diagnostic?.failure_class || (failure.code === "ENOENT" ? "transport_or_environment" : "process_failed");
+      error.stage = diagnostic?.stage || "system_options_ebs_intake";
+      throw error;
+    }
+  }
+  const report = invoke();
+  const ready = report.status === "ready_for_task_intake";
+  if (!dryRun) {
+    const rendered = ready ? await create(output,report) : {workbook:null,previews:{},inspection:null};
+    const published = invoke(["--publish"],{plan:report,...rendered});
+    if (published.status !== "published") throw new Error("EBS publication did not confirm complete artifacts");
+  }
+  console.log(JSON.stringify({status:report.status,source_records:report.record_count,
+    distinct_assignments:report.distinct_identity_count,target_settings:report.workbook_cells.length,
+    ready_for_import:false,live_checks_performed:false,dry_run:dryRun,report:reportPath}));
+  if (!ready && report.status !== "no_requested_changes") process.exitCode=2;
 }
 
 function issue(list, section, cell, message) { list.push({sheet:section,cell,message}); }
@@ -203,7 +279,7 @@ function verifyBaselineArchive(directory, environment, processId, archivePath) {
   const helper = path.join(skillDir, "scripts/verify_baseline_archive.py");
   let result;
   try {
-    result = execFileSync(process.env.PYTHON || "python3", [helper, archivePath, directory], {encoding:"utf8"});
+    result = execFileSync(workbookPython(), ["-E", "-s", helper, archivePath, directory], {encoding:"utf8"});
   } catch (error) {
     throw new Error(`Baseline archive does not match extracted export: ${error.stderr?.toString().trim() || error.message}`);
   }
@@ -251,23 +327,24 @@ async function loadBaseline(directory, expectedEnvironment, processId, archivePa
 }
 
 async function validate(input, output, baseline) {
-  const { FileBlob, SpreadsheetFile } = await import("@oai/artifact-tool");
+  const { readWorkbookRanges } = await import("../../scripts/workbook_runtime.mjs");
   const inputBytes = await fs.readFile(input);
-  const workbook = await SpreadsheetFile.importXlsx(await FileBlob.load(input));
+  const workbook = readWorkbookRanges(inputBytes, Object.fromEntries(catalog.sections.map(section => {
+    const last = column(section.fields.length);
+    return [section.sheet, [`A4:${last}4`, `A5:${last}${ROWS + 4}`]];
+  })));
   const issues = [], pending_checks = [], records = [];
   for (const section of catalog.sections) {
-    let sheet;
-    try { sheet = workbook.worksheets.getItem(section.sheet); }
-    catch { issue(issues,section.sheet,"", "Required sheet is missing"); continue; }
+    const sheet = workbook[section.sheet];
+    if (!sheet) { issue(issues,section.sheet,"", "Required sheet is missing"); continue; }
     const last = column(section.fields.length);
     const expected = ["Business Unit",...section.fields.map(field => field.header)];
-    const actual = sheet.getRange(`A4:${last}4`).values[0];
+    const actual = sheet[`A4:${last}4`].values[0];
     if (JSON.stringify(actual) !== JSON.stringify(expected)) {
       issue(issues,section.sheet,`A4:${last}4`,"Headers do not match this skill's intake catalog");
       continue;
     }
-    const values = sheet.getRange(`A5:${last}${ROWS+4}`).values;
-    const formulas = sheet.getRange(`A5:${last}${ROWS+4}`).formulas;
+    const {values, formulas} = sheet[`A5:${last}${ROWS+4}`];
     const seen = new Set();
     values.forEach((row, rowIndex) => {
       const rowNumber = rowIndex + 5;
@@ -322,7 +399,7 @@ async function validate(input, output, baseline) {
     source_workbook_sha256:sha256(inputBytes),
     baseline:baseline ? {directory:baseline.directory,process_id:baseline.process_id,metadata_process_id:baseline.metadata_process_id,environment:baseline.environment,process_date:baseline.process_date,archive_sha256:baseline.archive_sha256,file_sha256:baseline.file_sha256} : null,
     ...readiness,records,issues,pending_checks};
-  if (output) {await fs.mkdir(path.dirname(output),{recursive:true}); await fs.writeFile(output,JSON.stringify(result,null,2)+"\n");}
+  if (output) publishLocal({[output]:JSON.stringify(result,null,2)+"\n"});
   console.log(JSON.stringify({records:records.length,issues:issues.length,pending_checks:pending_checks.length,ready_for_import:readiness.ready_for_import,output:output??null}));
   if (issues.length) process.exitCode = 2;
 }
@@ -541,22 +618,34 @@ async function buildImport(validationPath, baselineDirectory, expectedEnvironmen
   const setupTable = optionTable(source["EXM_SETUP_OPTION.csv"], "EXM_SETUP_OPTION.csv");
   const cashTable = optionTable(source["EXM_CASH_ADV_SETUP_AND_POLICY.csv"], "EXM_CASH_ADV_SETUP_AND_POLICY.csv");
   assertPairedOptionRows(setupTable, cashTable, validation.records);
-  const setupOption = updateOptionRows(setupTable, validation.records);
-  const cashAdvance = updateOptionRows(cashTable, validation.records);
-  const settings = updateSettingRows(source["EXM_ORG_SETTING.csv"], validation.records);
+  const comparison = compareRequestedSettings(setupTable, source["EXM_ORG_SETTING.csv"], validation.records);
+  const changedRecords = comparison.records;
+  if (!changedRecords.length) {
+    const result = {status:"no_change",task_code:catalog.source_export.task_code,environment:baseline.environment,
+      baseline_process_id:baseline.process_id,baseline_archive_sha256:baseline.archive_sha256,
+      source_workbook_sha256:validation.source_workbook_sha256,baseline_file_sha256:baseline.file_sha256,
+      comparison:comparison.outcomes,package_created:false,ready_for_core_data_loader:false};
+    if (manifestOutput) {
+      publishLocal({[manifestOutput]:JSON.stringify(result,null,2)+"\n"});
+    }
+    console.log(JSON.stringify(result));
+    return;
+  }
+  const setupOption = updateOptionRows(setupTable, changedRecords);
+  const cashAdvance = updateOptionRows(cashTable, changedRecords);
+  const settings = updateSettingRows(source["EXM_ORG_SETTING.csv"], changedRecords);
   const submission = {};
   const members = names.map(name => {
     let bytes = name === "EXM_SETUP_OPTION.csv" ? setupOption : name === "EXM_CASH_ADV_SETUP_AND_POLICY.csv" ? cashAdvance : name === "EXM_ORG_SETTING.csv" ? settings : source[name];
     if (name.endsWith(".csv")) {
-      const selected = selectedRows(bytes, name, validation.records);
+      const selected = selectedRows(bytes, name, changedRecords);
       bytes = selected.bytes;
       submission[name] = {submitted_rows: selected.submitted_rows, omitted_unrequested_rows: selected.omitted_unrequested_rows};
     }
     return {name, bytes};
   });
   const archive = storedZip(members);
-  await fs.mkdir(path.dirname(output), {recursive:true});
-  await fs.writeFile(output, archive, {flag:"wx"});
+  const files = {[output]:archive};
   const manifest = {
     schema_version: "1.0",
     task_code: catalog.source_export.task_code,
@@ -567,7 +656,8 @@ async function buildImport(validationPath, baselineDirectory, expectedEnvironmen
     baseline_file_sha256: baseline.file_sha256,
     package_sha256: sha256(archive),
     package_members: names,
-    records: validation.records,
+    records: changedRecords,
+    comparison: comparison.outcomes,
     submission_scope: qualification ? "selected_rows_qualification" : "selected_rows",
     qualification_only: qualification,
     live_qualified: false,
@@ -580,16 +670,48 @@ async function buildImport(validationPath, baselineDirectory, expectedEnvironmen
       : "Submit the unchanged selected-row package only through core.data-loader after its preflight, Task Hook validation and explicit approval; then reconcile current-target values and unrelated rows/audits."
   };
   if (manifestOutput) {
-    await fs.mkdir(path.dirname(manifestOutput), {recursive:true});
-    await fs.writeFile(manifestOutput, JSON.stringify(manifest, null, 2) + "\n", {flag:"wx"});
+    files[manifestOutput] = JSON.stringify(manifest, null, 2) + "\n";
   }
+  publishLocal(files);
   console.log(JSON.stringify({output,manifest_output:manifestOutput ?? null,records:validation.records.length,package_sha256:manifest.package_sha256,ready_for_core_data_loader:true,qualification_only:qualification,warnings:manifest.warnings}));
+}
+
+function compareRequestedSettings(options, settingBytes, records) {
+  const outcomes = [], changedRecords = [];
+  let settings;
+  for (const record of records) {
+    const changes = [];
+    for (const change of record.changes) {
+      let original, exists;
+      if (change.source === "EXM_SETUP_OPTION") {
+        const row = selectedOptionRow(options,record,change);
+        exists = row !== null;
+        original = exists ? row[options.valueIndex] : null;
+      } else {
+        settings ??= csvRows(settingBytes.toString("utf8").replace(/^\uFEFF/,""));
+        const [header,...data] = settings;
+        const bi = header.indexOf("BuName"), ci = header.indexOf("SettingCode"), vi = header.indexOf("SettingValue");
+        if (Math.min(bi,ci,vi)<0 || new Set(header).size!==header.length || data.some(row=>row.length!==header.length)) throw new Error("EXM_ORG_SETTING.csv has an unsupported or malformed schema");
+        const matches = data.filter(row=>normalizedBusinessUnit(row[bi])===normalizedBusinessUnit(record.businessUnit) && row[ci]===change.code);
+        if (matches.length>1) throw new Error("Ambiguous business-unit SettingCode rows");
+        exists=matches.length===1; original=exists ? matches[0][vi] : null;
+      }
+      const requested = change.source === "EXM_SETUP_OPTION" ? change.valueCode : String(change.value);
+      const operation = !exists ? "create" : original===requested ? "no_change" : "update";
+      outcomes.push({businessUnit:record.businessUnit,source:change.source,code:change.code,original,requested,operation});
+      if (operation!=="no_change") changes.push(change);
+    }
+    if (changes.length) changedRecords.push({...record,changes});
+  }
+  return {records:changedRecords,outcomes};
 }
 
 const [command,...args] = process.argv.slice(2);
 function valueOf(flag) {const i=args.indexOf(flag); return i<0 ? null : args[i+1];}
 const usage = `Usage: node expense_system_options_intake.mjs COMMAND
   create --output FILE.xlsx
+  from-ebs --input SOURCE.csv --decisions DECISIONS.json --environment NAME --dry-run
+  from-ebs --input SOURCE.csv --decisions DECISIONS.json --environment NAME --project-root PROJECT --output FILE.xlsx --report REPORT.json
   validate --input FILE.xlsx [--baseline-dir EXTRACTED_DATA_EXPORT --baseline-process-id ID --baseline-archive EXPORT.zip --environment NAME --reference-evidence BU_EVIDENCE.json] [--output REPORT.json]
   build-import --validation REPORT.json --baseline-dir EXTRACTED_DATA_EXPORT --baseline-process-id ID --baseline-archive EXPORT.zip --environment NAME --reference-evidence BU_EVIDENCE.json --output PACKAGE.zip [--manifest-output MANIFEST.json]
   build-qualification (same inputs) --nonproduction-environment NAME --manifest-output MANIFEST.json
@@ -598,6 +720,7 @@ build-qualification emits only selected rows for controlled nonproduction audit-
 Use --help to show this usage without creating or validating artifacts.`;
 try {
   if (["--help", "-h", "help"].includes(command)) console.log(usage);
+  else if (command === "from-ebs") await fromEbs();
   else if (command === "create" && valueOf("--output")) await create(path.resolve(valueOf("--output")));
   else if (command === "validate" && valueOf("--input")) {
     const baseline = valueOf("--baseline-dir") ? await loadBaseline(path.resolve(valueOf("--baseline-dir")),valueOf("--environment"),valueOf("--baseline-process-id"),valueOf("--baseline-archive") ? path.resolve(valueOf("--baseline-archive")) : null) : null;
@@ -609,9 +732,9 @@ try {
   else {console.error(usage); process.exitCode=2;}
 } catch (error) {
   const message = error instanceof Error ? error.message : String(error);
-  const failure_class = /ENOENT|EACCES|EPERM/.test(message) ? "artifact persistence"
-    : /metadata|BuName|baseline CSV|template export|Baseline archive|Baseline .* changed/.test(message) ? "catalog mismatch" : "input validation";
-  const stage = command === "validate" ? "baseline-and-intake-validation" : ["build-import", "build-qualification"].includes(command) ? "confirmed-fsm-create-update-package-preparation" : "workbook-creation";
+  const failure_class = error?.failureClass || (/ENOENT|EACCES|EPERM/.test(message) ? "artifact persistence"
+    : /metadata|BuName|baseline CSV|template export|Baseline archive|Baseline .* changed/.test(message) ? "catalog mismatch" : "input validation");
+  const stage = error?.stage || (command === "validate" ? "baseline-and-intake-validation" : ["build-import", "build-qualification"].includes(command) ? "confirmed-fsm-create-update-package-preparation" : "workbook-creation");
   console.error(JSON.stringify({status:"failed",stage,failure_class,message}));
   process.exitCode = 2;
 }

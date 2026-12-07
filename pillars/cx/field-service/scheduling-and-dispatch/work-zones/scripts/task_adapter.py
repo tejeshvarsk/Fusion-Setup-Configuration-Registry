@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from pathlib import Path
 import sys
 from typing import Any
@@ -12,7 +13,8 @@ import zipfile
 
 
 ROOT = Path(__file__).resolve().parent
-sys.path.insert(0, str(ROOT.parents[2] / "scripts"))
+sys.path.insert(0, str(ROOT.parents[1] / "scripts"))
+from guarded_xlsx import GuardedWorkbook, column_index, shared_string
 from task_orchestration import WorkflowBlocked, resolve_execution_route
 
 
@@ -62,14 +64,12 @@ def _text(value: object, field: str, sheet: str) -> str:
         raise WorkbookInputError(f"{sheet}: {field} is required.")
     if rendered != str(value):
         raise WorkbookInputError(f"{sheet}: {field} must not have leading or trailing whitespace.")
+    if field in {"Work Zone Label", "Work Zone Name"} and len(rendered) > 255:
+        raise WorkbookInputError(f"{sheet}: {field} must be at most 255 characters.")
     return rendered
 
 
-def _column_index(reference: str) -> int:
-    value = 0
-    for character in "".join(part for part in reference if part.isalpha()).upper():
-        value = value * 26 + ord(character) - ord("A") + 1
-    return value
+_column_index = column_index
 
 
 def _xlsx_rows(path: Path) -> list[tuple[str, list[list[object]]]]:
@@ -77,12 +77,12 @@ def _xlsx_rows(path: Path) -> list[tuple[str, list[list[object]]]]:
     rel = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}"
     package = "{http://schemas.openxmlformats.org/package/2006/relationships}"
     try:
-        with zipfile.ZipFile(path) as archive:
-            workbook = ElementTree.fromstring(archive.read("xl/workbook.xml"))
-            relationships = ElementTree.fromstring(archive.read("xl/_rels/workbook.xml.rels"))
+        with GuardedWorkbook(path) as archive:
+            workbook = archive.xml("xl/workbook.xml")
+            relationships = archive.xml("xl/_rels/workbook.xml.rels")
             targets = {node.attrib["Id"]: node.attrib["Target"] for node in relationships.findall(f"{package}Relationship")}
             try:
-                strings = ["".join(node.itertext()) for node in ElementTree.fromstring(archive.read("xl/sharedStrings.xml")).findall(f"{main}si")]
+                strings = ["".join(node.itertext()) for node in archive.xml("xl/sharedStrings.xml").findall(f"{main}si")]
             except KeyError:
                 strings = []
             sheets: list[tuple[str, list[list[object]]]] = []
@@ -91,7 +91,7 @@ def _xlsx_rows(path: Path) -> list[tuple[str, list[list[object]]]]:
                 if not target:
                     raise WorkbookInputError("Workbook sheet relationship is missing.")
                 sheet_path = target.lstrip("/") if target.startswith("/") else "xl/" + target
-                document = ElementTree.fromstring(archive.read(sheet_path))
+                document = archive.xml(sheet_path)
                 rows: list[list[object]] = []
                 for row in document.findall(f"{main}sheetData/{main}row"):
                     cells: dict[int, object] = {}
@@ -103,7 +103,7 @@ def _xlsx_rows(path: Path) -> list[tuple[str, list[list[object]]]]:
                         elif value_node is None:
                             value = None
                         elif cell_type == "s":
-                            value = strings[int(value_node.text or "")]
+                            value = shared_string(strings, value_node.text)
                         elif cell_type == "b":
                             value = value_node.text == "1"
                         else:
@@ -112,7 +112,7 @@ def _xlsx_rows(path: Path) -> list[tuple[str, list[list[object]]]]:
                     rows.append([cells.get(index) for index in range(1, max(cells, default=0) + 1)])
                 sheets.append((sheet.attrib.get("name", ""), rows))
             return sheets
-    except (OSError, KeyError, ValueError, ElementTree.ParseError, zipfile.BadZipFile) as error:
+    except (OSError, KeyError, IndexError, ValueError, ElementTree.ParseError, zipfile.BadZipFile) as error:
         raise WorkbookInputError(f"Workbook could not be read: {error}") from error
 
 
@@ -135,8 +135,11 @@ def _is_next_section_marker(row: list[object]) -> bool:
 
 
 def _values(value: object, field: str, sheet: str) -> list[str]:
-    text = _text(value, field, sheet)
-    values = [item.strip() for item in text.split(",") if item.strip()]
+    text = _text(str(value).strip() if field == "Work Zone Key" and value is not None else value, field, sheet)
+    # Oracle's drawer accepts comma and newline delimiters. Shapes keep their
+    # existing comma-only contract; only Work Zone keys accept either form.
+    parts = re.split(r'[,\r\n]+', text) if field == "Work Zone Key" else text.split(",")
+    values = [item.strip() for item in parts if item.strip()]
     if not values or len(values) != len({_normal(item) for item in values}):
         raise WorkbookInputError(f"{sheet}: {field} values must be unique.")
     if any(len(item) > 50 for item in values):
@@ -189,14 +192,24 @@ def build_preview_data(workbook: Path) -> dict[str, Any]:
         )
         if header_index < 0:
             raise WorkbookInputError(f"{sheet}: required Work Zone header row was not found.")
-        for row in rows[header_index + 1 :]:
+        id_columns = [i for i,v in enumerate(rows[header_index]) if _normal(v) == "id"]
+        for row_number, row in enumerate(rows[header_index + 1 :], header_index + 2):
             if _is_next_section_marker(row):
                 break
             if not any(value not in (None, "") for value in row):
                 continue
+            populated = {i for i,v in enumerate(row) if v not in (None, "")}
+            counter = _cell(row, id_columns[0]) if len(id_columns) == 1 else None
+            status_value = _cell(row, mapping["status"])
+            if (len(id_columns) == 1 and type(counter) in (int, str)
+                    and str(counter).isascii() and str(counter).isdigit() and int(counter) > 0
+                    and populated <= {id_columns[0], mapping["status"]}
+                    and (status_value in (None, "") or isinstance(status_value, str)
+                         and status_value.casefold().strip() in {"active", "inactive"})):
+                continue
             label_value = _cell(row, mapping["workZoneLabel"])
             if label_value in (None, ""):
-                continue
+                raise WorkbookInputError(f"{sheet} row {row_number}: Work Zone Label is required for a populated row.")
             label = _text(label_value, "Work Zone Label", sheet)
             name = _text(_cell(row, mapping["workZoneName"]), "Work Zone Name", sheet)
             status = _text(_cell(row, mapping["status"]), "Status", sheet).casefold()
@@ -215,11 +228,12 @@ def build_preview_data(workbook: Path) -> dict[str, Any]:
                     raise WorkbookInputError(f"{sheet}: Translations must be a JSON array when supplied.") from error
                 if not isinstance(parsed_translations, list):
                     raise WorkbookInputError(f"{sheet}: Translations must be a JSON array when supplied.")
-                body["translations"] = parsed_translations
+                from configuration_preservation import writable_translations
+                body["translations"] = writable_translations(parsed_translations)
             requests.append(
                 {
                     "operationId": "resolve-work-zone",
-                    "path": f"/rest/ofscMetadata/v1/workZones/{quote(label, safe='')}",
+                    "path": f"/api/field-service/configuration/v1/workZones/{quote(label, safe='')}",
                     "identity": label,
                     "body": body,
                 }
@@ -229,9 +243,15 @@ def build_preview_data(workbook: Path) -> dict[str, Any]:
     labels = [request["identity"] for request in requests]
     if len(labels) != len({_normal(label) for label in labels}):
         raise WorkbookInputError("Work Zone Label values must be unique case-insensitively.")
-    keys = [key for request in requests for key in request["body"]["keys"]]
-    if len(keys) != len({_normal(key) for key in keys}):
-        raise WorkbookInputError("Work Zone Key values must be unique case-insensitively.")
+    for field in ("keys", "shapes"):
+        owners: dict[str, list[str]] = {}
+        for request in requests:
+            if request["body"]["status"] == "active":
+                for value in request["body"].get(field, []):
+                    owners.setdefault(_normal(value), []).append(request["identity"])
+        conflicts = {value: labels for value, labels in owners.items() if len(labels) > 1}
+        if conflicts:
+            raise WorkbookInputError(f"Work Zone {field} must be unique case-insensitively across active zones. Conflicts: " + json.dumps(conflicts, sort_keys=True))
     return {"operation": "create-or-replace", "requests": requests, "optionalCapabilityPolicy": "Only documented shapes and translations fields may be sent when supplied."}
 
 
@@ -307,18 +327,29 @@ class WorkZonesAdapter:
             raise WorkbookInputError("No populated Work Zone rows were found for WZ.ENFORCE_DESIGN.")
 
     def validate_design(self, workbook: Path) -> list[dict[str, str]]:
-        """Expose the task-local enforcement gate to the shared runner."""
-        self.validate_design_rules(workbook)
+        """Report business-review gaps separately from executable API validity."""
+        try:
+            self.validate_design_rules(workbook)
+        except WorkbookInputError as error:
+            return [{"ruleId": "WZ.DESIGN_REVIEW", "severity": "Warning", "blockingCondition": str(error),
+                     "recommendation": "Complete the design review before declaring routing readiness."}]
         return []
 
     def preflight(self, workbook: Path, get: Any, temp: Path) -> tuple[dict[str, Any], dict[str, dict[str, Any]]]:
         payload = build_preview_data(workbook)
         baselines: dict[str, dict[str, Any]] = {}
-        for request in payload["requests"]:
+        for sequence, request in enumerate(payload["requests"], 1):
             label = request["identity"]
             singular_path = request["path"]
-            baseline = get(singular_path, temp / f"{label}.json")
+            baseline = get(singular_path, temp / f"baseline-{sequence}.json")
             if baseline is not None:
+                from configuration_preservation import preserve_replacement_fields
+                preserve_replacement_fields(request["body"], baseline, ("shapes", "organization", "translations"))
+                if self.mismatches(request["body"], baseline):
+                    raise WorkflowBlocked(
+                        "WZ.TRAVEL_AREA_PRESERVATION: existing Work Zone updates are blocked; "
+                        "omitting hidden travelArea resets its assignment and GET cannot verify preservation."
+                    )
                 baselines[label] = baseline
                 request.update(
                     {
@@ -333,10 +364,13 @@ class WorkZonesAdapter:
                     {
                         "operationId": "create-work-zone",
                         "method": "POST",
-                        "path": "/rest/ofscMetadata/v1/workZones",
+                        "path": "/api/field-service/configuration/v1/workZones",
                         "verifyPath": singular_path,
                     }
                 )
+        planned = payload["requests"]
+        payload["requests"] = [request for request in planned if request["identity"] not in baselines or self.mismatches(request["body"], baselines[request["identity"]])]
+        payload["unchangedCount"] = len(planned) - len(payload["requests"])
         return payload, baselines
 
     def build_preview(self, payload: dict[str, Any], environment: str, baselines: dict[str, dict[str, Any]]) -> dict[str, Any]:
@@ -346,6 +380,10 @@ class WorkZonesAdapter:
         for request in payload["requests"]:
             label = request["identity"]
             baseline = baselines.get(label)
+            if request["method"] != "POST" or baseline is not None:
+                raise WorkflowBlocked(
+                    "WZ.TRAVEL_AREA_PRESERVATION: only absent-zone creation can enter an executable preview."
+                )
             requests.append(
                 {
                     "operationId": request["operationId"],
@@ -358,11 +396,14 @@ class WorkZonesAdapter:
                     "baseline": baseline,
                 }
             )
-        draft = {"schemaVersion": "1.0", "taskCode": self.task_code, "executionDirection": LIVE_DIRECTION, "environment": environment.strip(), "requests": requests}
+        draft = {"schemaVersion": "1.0", "taskCode": self.task_code, "executionDirection": LIVE_DIRECTION, "environment": environment.strip(), "requests": requests, "designValidation": payload.get("designValidation"), "unchangedCount": payload.get("unchangedCount", 0)}
         return {**draft, "sha256": hashlib.sha256(_canonical_json(draft)).hexdigest(), "approvalRequired": True, "retryPolicy": "never"}
 
     def mismatches(self, expected: dict[str, Any], actual: dict[str, Any]) -> list[str]:
-        return [field for field, value in expected.items() if actual.get(field) != value]
+        from configuration_preservation import translation_state
+        return [field for field, value in expected.items()
+                if (translation_state(actual.get(field)) != translation_state(value) if field == "translations"
+                    else actual.get(field) != value)]
 
     def request_identity(self, request: dict[str, Any]) -> str:
         return str(request["identity"])

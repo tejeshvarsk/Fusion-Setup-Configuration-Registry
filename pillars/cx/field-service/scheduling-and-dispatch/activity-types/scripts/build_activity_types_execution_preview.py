@@ -4,12 +4,16 @@
 from __future__ import annotations
 
 import argparse
+from copy import deepcopy
 import hashlib
 import json
+import os
 from pathlib import Path
 import sys
 from typing import Any
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
+from preview_storage import validate_private_preview_destination, write_private_preview_json
 
 TASK_CODE = "ORA_FFS_TS_ACTIVITY_TYPES"
 LIVE_DIRECTION = "ora_rest_execution"
@@ -79,8 +83,22 @@ def build_execution_preview(
         "environment": environment.strip(),
         "requests": preview_requests,
     }
+    if "unchangedCount" in payload_preview:
+        draft["unchangedCount"] = payload_preview["unchangedCount"]
+    if "designValidation" in payload_preview:
+        draft["designValidation"] = deepcopy(payload_preview["designValidation"])
     digest = hashlib.sha256(_canonical_json(draft)).hexdigest()
     return {**draft, "sha256": digest, "approvalRequired": True, "retryPolicy": "never"}
+
+
+def _write_private_preview(output: Path, result: dict[str, Any]) -> None:
+    """Create a private approval artifact without replacing files or symlinks."""
+    try:
+        write_private_preview_json(output, result)
+    except FileExistsError as error:
+        raise ImmutablePreviewError("output already exists; choose a fresh destination.") from error
+    except (OSError, ValueError) as error:
+        raise ImmutablePreviewError("private preview output could not be created.") from error
 
 
 def main() -> int:
@@ -89,17 +107,17 @@ def main() -> int:
     parser.add_argument("--execution-direction", required=True)
     parser.add_argument("--environment", required=True)
     parser.add_argument("--baseline", action="append", required=True, metavar="LABEL=PATH")
-    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--output", type=Path, required=True, help="Fresh private JSON path inside OS temporary storage.")
     args = parser.parse_args()
     try:
+        validate_private_preview_destination(args.output)
         payload_preview = _load_json(args.payload_preview, "payload preview")
         if not isinstance(payload_preview, dict):
             raise ImmutablePreviewError("payload preview must be an object.")
         baselines = {label: _load_json(path, f"{label} baseline") for label, path in map(_parse_baseline, args.baseline)}
         result = build_execution_preview(payload_preview, args.execution_direction, args.environment, baselines)
-        args.output.parent.mkdir(parents=True, exist_ok=True)
-        args.output.write_text(json.dumps(result, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-    except ImmutablePreviewError as error:
+        _write_private_preview(args.output, result)
+    except (OSError, ValueError) as error:
         print(f"Immutable preview blocked: {error}", file=sys.stderr)
         return 2
     return 0

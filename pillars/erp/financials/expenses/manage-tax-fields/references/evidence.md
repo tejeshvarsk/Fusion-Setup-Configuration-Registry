@@ -23,13 +23,22 @@ UI initialization is not an FSM default contract.
 
 ## Package ownership and preservation
 
-Task exports can include both EXM_SETUP_OPTION and
-EXM_CASH_ADV_SETUP_AND_POLICY members. Retain both original members and metadata.
-The supported task contract populates only EXM_SETUP_OPTION for tax switches and
-keeps the cash-advance alias header-only. Do not edit cash-advance settings, drop
-an alias, infer populated-alias merging, or broaden scope to global settings.
-Verify target acceptance and unrelated-data preservation after every approved
-import. Omission of a row is not a deletion command.
+Retain EXM_SETUP_OPTION.csv, EXM_CASH_ADV_SETUP_AND_POLICY.csv, all other task
+members and the exact same-target metadata. For requested ENABLE_TAX switch
+changes, both setup-option aliases must contain identical minimal requested
+rows, serialized using each alias's captured header order. Use the local alias
+helper under a maintained create/update profile or an explicitly selected
+nonproduction qualification workflow, as defined in the
+[alias qualification contract](option-alias-qualification.md). The former
+single-populated-alias approach did not reliably persist ENABLE_TAX and must
+not be used as the final import candidate.
+
+Rule-only changes keep both setup-option aliases header-only. Do not edit
+unrelated cash-advance settings, drop an alias, replay unrelated baseline rows,
+or broaden scope to global settings. Current-target validation, exact-artifact
+core approval and fresh-export reconciliation remain mandatory. Verify the
+requested switch values in both exported aliases and preserve unrelated option
+facts and tax rules. Omission of a row is not a deletion command.
 
 ## Validation coverage — 2026-10-07
 

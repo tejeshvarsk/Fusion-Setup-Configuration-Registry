@@ -12,7 +12,7 @@ contract, candidate package, or fresh baseline; it requires no reference lookup.
 | Requirement Group | Accepted Fields | If Missing | How to Resolve | Applies When | Resolver |
 |---|---|---|---|---|---|
 | Exact FSM package contract | The exact AP_SYSTEM_PARAMETER.csv header from the current CSV Template Report, ASM_SETUP_CSV_METADATA.xml, and matching task identity AP_MANAGE_INVOICE_OPTIONS | Block preview | Re-export the exact task template and reconcile the package manifest before preparation | Always | |
-| Invoice business unit | Requester BuName; for creates, one `resolvedScope.businessUnits` entry with an active `finBusinessUnitsLOV` receipt plus a deterministic EnterpriseId | Block preview | The requester may supply EnterpriseId for a create row. Otherwise reuse the current-run default, or use the fresh FSM export only when it has exactly one distinct nonblank EnterpriseId. If neither applies, ask the requester which EnterpriseId to use. | Always | resolve_business_unit_by_name_and_enterprise |
+| Invoice business unit | Requester BuName; for creates, one `resolvedScope.businessUnits` entry with an active `finBusinessUnitsLOV` receipt plus a deterministic EnterpriseId | Block preview | Use one distinct nonblank exported EnterpriseId automatically for creates; otherwise follow shared multiple-ID selection or missing-ID CRM/direct-ID fallback. | Always | resolve_business_unit_by_name_and_enterprise |
 | Referenced payment terms | Nonblank TermName, PrepaymentTermName, and EmployeeTermName; a readable `payablesPaymentTerms` zero-result blocks | Block preview for blank supplied names or a readable zero-result | Supply each required term name independently. Repeated rows for one valid term ID and consistent nonblank name validate silently. Different IDs, incomplete/inconsistent identity, or unavailable access remain warnings; Fusion validates and resolves each name during import. | Always | resolve_payment_term_from_name |
 | New business-unit ledger | A new row supplied by BuName | Block preview | Resolve the exact BU to PrimaryLedgerId through `finBusinessUnitsLOV`, resolve that ID to ledger Name through `ledgersLOV`, and inject the returned Name as SOBName. | Create | resolve_business_unit_primary_ledger |
 | UI-required create controls | InvoiceCurrencyCode, PaymentCurrencyCode, PaymentPriority, TermName, and WhenToAccountPmt are nonblank; TermsDateBasis, GlDateFromReceiptFlag, PayDateBasisLookupCode, and BudgetDateBasis are present after documented create defaults | Block preview | For creates, supply currency, priority, payment terms, and When to Account Payment. The skill adds only the four documented date-basis defaults when omitted. Updates retain their exported values and do not require restatement. | Create | |
@@ -25,7 +25,7 @@ contract, candidate package, or fresh baseline; it requires no reference lookup.
 |---|---|---|---|
 | Package identity | Accept only an FSM archive whose metadata ObjectShortName is AP_SYSTEM_PARAMETER and whose task evidence is Manage Invoice Options | Always | |
 | Header and node fidelity | Preserve the exact AP_SYSTEM_PARAMETER.csv header order, XML node path /SystemOptionVO/SystemOptionVORow, and per-row field count from the matching template | Always | |
-| Business-unit scope | Treat BuName plus deterministic EnterpriseId as the FSM import identity. For a create, require exactly one BU preflight entry matching the target key with `matchedBuName` and `resultCount=1`. EnterpriseId precedence is explicit requester value for that row, current-run default, then one distinct nonblank value from the fresh FSM export; a later conflicting explicit value applies only to that row and makes later blank rows require requester confirmation. The import hook resolves the pair through BuAltKeyByName and sets OrgId from BusinessUnitId. | Always | resolve_business_unit_by_name_and_enterprise |
+| Business-unit scope | Treat BuName plus deterministic EnterpriseId as the FSM import identity. For a create, require exactly one BU preflight entry matching the target key with `matchedBuName` and `resultCount=1`. EnterpriseId precedence is singleton fresh-export ID first, otherwise shared multiple-ID selection or missing-ID CRM/direct-ID fallback. The import hook resolves the pair through BuAltKeyByName and sets OrgId from BusinessUnitId. | Always | resolve_business_unit_by_name_and_enterprise |
 | Referenced default terms | Preserve the three independent source names: TermName, PrepaymentTermName, and EmployeeTermName. A readable zero-result blocks; treat repeated rows for one valid ID and consistent nonblank name as one result. Keep different IDs or incomplete/inconsistent identity advisory, without imposing case-sensitive equality or selecting an ID. Do not copy one field into another. Fusion resolves advisory submitted names to their import-context ID. | Always | resolve_payment_term_from_name |
 | Payment Terms | Accept nonblank TermName, PrepaymentTermName, and EmployeeTermName values. A readable zero-result blocks. Repeated rows for one valid ID and consistent nonblank name validate without a warning. Different IDs, incomplete/inconsistent identity, or unavailable access remain advisory without imposing case-sensitive equality or selecting an ID; Fusion validates the name during import. Never substitute or directly populate a numeric term ID. | Always | resolve_payment_term_from_name |
 | Terms Date Basis | Require a nonblank `TermsDateBasis`: `Current` (System date), `Goods Received` (Goods received date), `Invoice` (Invoice date), or `Invoice Received` (Invoice received date). | Always | resolve_terms_date_basis |
@@ -92,3 +92,54 @@ Explicit valid choices may differ from defaults. Never change uploaded bytes.
 ## Update preservation
 
 For updates, `preserveOtherValues` must be `true` or omitted (defaults to `true`). Explicit `false` and nonboolean values are rejected before candidate preparation or validation. Omitted fields retain their baseline values.
+
+## Combined filing dependencies
+
+When a request sets Use combined filing program (`CombinedFilingFlag`) to No,
+Fusion also sets Use supplier tax region (`IncomeTaxRegionFlag`) to No. Show this
+dependent effect in the preview, include `IncomeTaxRegionFlag=N` in the effective
+candidate and requirements, and verify both values in the fresh export. Keep the
+original requested values visible. An exported supplier flag of No is an expected
+result of this operation, not a partial result by itself. All unrelated values
+and business units remain subject to normal preservation checks.
+
+If the user explicitly requests combined filing = No and supplier tax region =
+Yes, explain: “Turning off Use combined filing program also turns off Use supplier
+tax region. These choices cannot be kept together. Set both to No, or keep combined
+filing enabled to use the supplier tax region.” Stop for a corrected request;
+do not silently replace an explicit choice.
+
+Income Tax Region must be blank when combined filing is disabled. If it is
+populated in the export, ask for an explicit clear or a different combined-filing
+choice before preparing the update. Do not infer that disabling a control proves
+that an existing populated region will be cleared by import. Include withholding
+distributions in income tax reports remains independent of this dependency.
+
+## Income Tax Region request validation
+
+For a request involving combined filing, supplier tax region or Income Tax
+Region, validate the resulting settings using the fresh exported row plus the
+requested changes. When combined filing is Yes and supplier tax region is No,
+require a nonblank Income Tax Region. Reuse a populated unchanged region; stop
+for a region choice if it is missing, and reject an explicit clear of a required
+region. A whitespace-only value does not satisfy requiredness.
+
+When combined filing and supplier tax region are both Yes, reject a requested
+change or clear of Income Tax Region because that control is disabled. Ask
+whether to switch supplier tax region to No and use an explicit region, or keep
+the existing supplier-region setting. A request that switches supplier tax
+region to No and supplies a nonblank region in the same operation is valid.
+Preserve a hidden exported region when it is unchanged; do not clear it merely
+because the control is disabled. Unrelated updates preserve the existing values.
+These checks do not claim local validation of membership in the region LOV.
+
+## Explicit user account-validation waiver
+
+Account business errors block by default. After the error is explained, an
+explicit user decision to submit the exact account unchanged may retain the row
+through the bound `submit_interest_account_with_user_override` / `overridden`
+receipt. See [the override workflow](../references/account-validation-overrides.md).
+Preserve the error and reason; do not claim validation passed or invent a CCID.
+Mark affected Task Hook rule results `overridden`, keep all unrelated checks,
+and obtain the normal exact Data Loader import approval. FSM may accept or
+reject the account; post-import account usability must be checked separately.

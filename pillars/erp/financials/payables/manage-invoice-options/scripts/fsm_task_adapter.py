@@ -32,6 +32,15 @@ from urllib.parse import urlsplit
 from xml.etree import ElementTree
 
 
+# Shared Payables context policy. Ship the parent scripts directory with tasks.
+_PAYABLES_SCRIPTS = Path(__file__).resolve().parents[2] / "scripts"
+if str(_PAYABLES_SCRIPTS) not in sys.path:
+    sys.path.insert(0, str(_PAYABLES_SCRIPTS))
+from resolve_enterprise_context import (  # noqa: E402
+    resolve_operations as _shared_resolve_enterprise_operations,
+    select_enterprise_id as _shared_select_enterprise_id,
+)
+
 SCHEMA_VERSION = "fscr-fsm-task-adapter-v1"
 MAX_MEMBER_BYTES = 10 * 1024 * 1024
 MAX_TOTAL_BYTES = 100 * 1024 * 1024
@@ -175,7 +184,7 @@ def _validate_reference_provenance(
 
 def _validate_blueprint_reference_provenance(blueprint: dict[str, Any], baseline: Any = None) -> None:
     receipts = [item for item in blueprint.get("prerequisites", [])
-                if isinstance(item, dict) and item.get("status") in ("satisfied", "validation_skipped", "unavailable")]
+                if isinstance(item, dict) and item.get("status") in ("satisfied", "validation_skipped", "unavailable", "overridden")]
     scope = blueprint.get("resolvedScope", {})
     if isinstance(scope, dict) and isinstance(scope.get("businessUnits"), list):
         receipts += [item for item in scope["businessUnits"] if isinstance(item, dict)]
@@ -183,6 +192,13 @@ def _validate_blueprint_reference_provenance(blueprint: dict[str, Any], baseline
                  if isinstance(op, dict) and isinstance(op.get("setResolution"), dict)]
     for receipt in receipts:
         _validate_reference_provenance(receipt.get("provenance"), blueprint.get("referenceContext"), baseline)
+
+
+def _resolve_payables_enterprise_context(contract, blueprint, baseline):
+    try:
+        return _shared_resolve_enterprise_operations(contract, blueprint, baseline)
+    except ValueError as exc:
+        raise AdapterError(str(exc)) from exc
 
 
 def _sha256_bytes(value: bytes) -> str:
@@ -706,6 +722,12 @@ def _validate_field_value(
     # local validation in either shared-row task.
     if entity["name"] == "AP_SYSTEM_PARAMETER" and field == "BankChargeBearer":
         return
+    # Shared Payment Options rows may explicitly clear this optional field.
+    # Retain the blank for FSM validation rather than treating it as zero.
+    if (entity["name"] == "AP_SYSTEM_PARAMETER"
+            and field == "EscheatmentEligibilityPeriod" and value == ""
+            and field not in entity.get("requiredFields", [])):
+        return
     expected = entity["types"].get(field, "string") or "string"
     lowered = expected.lower()
     if lowered in {"datetime", "timestamp"} or "timestamp" in lowered:
@@ -950,6 +972,9 @@ UI_BOOLEAN_FIELDS = frozenset({
     "AttachmentMandatorySsFlag",
     "DisallowAttachmentDelFlag",
     "ReleaseDupInvoiceHoldFlag",
+    "CombinedFilingFlag",
+    "IncomeTaxRegionFlag",
+    "Enable1099OnAwtFlag",
 })
 
 
@@ -964,13 +989,17 @@ def _nonnegative_integer(value: Any) -> int | None:
 def _effective_invoice_values(
     entity: dict[str, Any], values: dict[str, Any], action: str = "update",
 ) -> dict[str, Any]:
-    """Include source-backed interest enable defaults and disable effects.
+    """Include source-backed checkbox defaults and dependent effects.
 
     Keep caller values intact for contradiction checks. The N setter clears
     account/tolerance and the inactive allocation method is left blank.
     These effects also belong in requirements, ZIP validation and readback.
     """
     effective = dict(values)
+    if entity["name"] == "AP_SYSTEM_PARAMETER" and values.get("CombinedFilingFlag") == "N":
+        # Product setter resets this flag; explicit contradictions are rejected
+        # before building. Include the effect in ZIP, requirements and readback.
+        effective.setdefault("IncomeTaxRegionFlag", "N")
     if entity["name"] == "AP_SYSTEM_PARAMETER" and values.get("AutoCalculateInterestFlag") == "Y":
         # Match the UI enable action without replacing an explicit selection.
         effective.setdefault("ProrateIntInvAcrossDists", "N")
@@ -981,6 +1010,37 @@ def _effective_invoice_values(
     return effective
 
 
+def _validate_income_tax_region_request(
+    entity: dict[str, Any], changes: dict[str, Any], proposed: dict[str, Any],
+    operation_id: str, before: dict[str, Any] | None = None,
+) -> None:
+    """Check requested income-tax choices against the complete resulting state.
+
+    Do not impose new settings on an unrelated update or treat an unchanged
+    hidden region in an exported row as a request to edit the disabled control.
+    Region LOV membership remains owned by Fusion.
+    """
+    if (entity["name"] != "AP_SYSTEM_PARAMETER" or not
+            set(changes) & {"CombinedFilingFlag", "IncomeTaxRegionFlag", "IncomeTaxRegion"}):
+        return
+    combined = proposed.get("CombinedFilingFlag")
+    supplier = proposed.get("IncomeTaxRegionFlag")
+    region = proposed.get("IncomeTaxRegion", "")
+    if combined == "Y" and supplier == "N" and not str(region or "").strip():
+        raise AdapterError(
+            f"Operation {operation_id}: Income Tax Region is required when Use combined "
+            "filing program is Yes and Use supplier tax region is No. Retain an existing "
+            "populated region or select a region from the applicable LOV; do not clear it."
+        )
+    if (combined == "Y" and supplier == "Y" and "IncomeTaxRegion" in changes
+            and changes["IncomeTaxRegion"] != (before or {}).get("IncomeTaxRegion", "")):
+        raise AdapterError(
+            f"Operation {operation_id}: Income Tax Region is disabled while Use supplier "
+            "tax region is Yes. Set Use supplier tax region to No and supply a region, "
+            "or keep the existing region unchanged."
+        )
+
+
 def _validate_invoice_ui_values(
     entity: dict[str, Any], values: dict[str, Any], operation_id: str
 ) -> None:
@@ -989,11 +1049,24 @@ def _validate_invoice_ui_values(
         return
     for field in sorted(UI_BOOLEAN_FIELDS & set(values)):
         value = values[field]
-        if not isinstance(value, str) or value.strip().upper() not in {"Y", "N"}:
+        if (not isinstance(value, str) or value.strip().upper() not in {"Y", "N"}
+                or (field in {"CombinedFilingFlag", "IncomeTaxRegionFlag", "Enable1099OnAwtFlag"}
+                    and value not in {"Y", "N"})):
             raise AdapterError(
                 f"Operation {operation_id} field {entity['name']}.{field} must be Y or N "
                 "for its Manage Invoice Options checkbox."
             )
+    if values.get("CombinedFilingFlag") == "N" and values.get("IncomeTaxRegionFlag") == "Y":
+        raise AdapterError(
+            f"Operation {operation_id}: turning off Use combined filing program also "
+            "turns off Use supplier tax region. These choices cannot be kept together. "
+            "Set both to No, or keep combined filing enabled to use the supplier tax region."
+        )
+    if values.get("CombinedFilingFlag") == "N" and values.get("IncomeTaxRegion", ""):
+        raise AdapterError(
+            f"Operation {operation_id}: Income Tax Region must be blank when "
+            "Use combined filing program is No. Request an explicit clear or keep combined filing enabled."
+        )
     if "ReceiptAcceptanceDays" in values:
         number = _nonnegative_integer(values["ReceiptAcceptanceDays"])
         if number is None or number < 0:
@@ -1283,7 +1356,9 @@ def _normalized_blueprint(
         if isinstance(values, dict):
             entity = entities.get(operation.get("entity"), {"name": ""})
             operation["values"] = {
-                field: (_canonical_currency_code(value)
+                field: (value.strip().upper()
+                        if field in {"CombinedFilingFlag", "IncomeTaxRegionFlag", "Enable1099OnAwtFlag"}
+                        and isinstance(value, str) else _canonical_currency_code(value)
                         if field in CURRENCY_RECEIPT_CONTRACTS else
                         _normalize_account_input(entity, field, value))
                 for field, value in values.items()
@@ -1303,6 +1378,8 @@ def _normalized_blueprint(
         "prerequisites": design.get("prerequisites", []),
         "warnings": design.get("warnings", []),
     }
+    if "enterpriseContext" in design:
+        blueprint["enterpriseContext"] = design["enterpriseContext"]
     return blueprint
 
 
@@ -1335,90 +1412,24 @@ def _business_unit_preflight_entry(
     return matches[0]
 
 
-# Local EnterpriseId portion of `resolve_business_unit_by_name_and_enterprise`.
-# It combines an explicit row value, a run-level default, or one unambiguous
-# value from the fresh baseline; it does not perform a BU-to-enterprise lookup.
-def _create_enterprise_resolution(
-    contract: dict[str, Any],
-    blueprint: dict[str, Any],
-    baseline: PackageData | None,
-) -> dict[str, Any]:
-    """Resolve EnterpriseId for create rows without CRM or BU-to-enterprise calls.
-
-    The resolution deliberately has a narrow precedence: an explicit create-row
-    value wins for that row; the first explicit value becomes the current-run
-    default; and a fresh FSM baseline supplies a default only when it contains
-    exactly one nonblank EnterpriseId.  A later conflicting explicit value is
-    valid for its own row but makes subsequent blank create rows ambiguous.
-    """
-    entities = _entity_map(contract)
-    baseline_ids: set[str] = set()
-    if baseline is not None:
-        for entity in entities.values():
-            if "EnterpriseId" not in entity["headers"]:
-                continue
-            baseline_ids.update(
-                str(row.get("EnterpriseId", "")).strip()
-                for row in baseline.rows.get(entity["name"], [])
-                if str(row.get("EnterpriseId", "")).strip()
-            )
-
-    default = next(iter(baseline_ids)) if len(baseline_ids) == 1 else None
-    default_source = "baseline" if default is not None else None
-    ambiguous = False
-    operation_values: dict[str, str] = {}
-    operation_sources: dict[str, str] = {}
-
-    for operation in blueprint["operations"]:
-        entity = entities[operation["entity"]]
-        if operation["action"] != "create" or "EnterpriseId" not in entity["headers"]:
-            continue
-        operation_id = operation["id"]
-        supplied = operation["values"].get("EnterpriseId")
-        if supplied is not None:
-            value = str(supplied).strip()
-            if not value:
-                raise AdapterError(
-                    f"Operation {operation_id} supplies a blank EnterpriseId."
-                )
-            _validate_field_value(entity, "EnterpriseId", value, operation_id)
-            operation_values[operation_id] = value
-            operation_sources[operation_id] = "requester"
-            if default is None and not ambiguous:
-                default = value
-                default_source = "requester"
-            elif default is not None and value != default:
-                # The explicit row remains valid; only a later omitted value is
-                # unsafe because there is no longer one unambiguous run default.
-                default = None
-                default_source = None
-                ambiguous = True
-            continue
-        if default is None:
-            reason = (
-                "a prior create supplied a different EnterpriseId"
-                if ambiguous
-                else "the fresh FSM export has no single nonblank EnterpriseId"
-            )
-            raise AdapterError(
-                f"Operation {operation_id} omits EnterpriseId and {reason}. "
-                "Ask the requester which EnterpriseId to use for this and later blank create rows."
-            )
-        operation_values[operation_id] = default
-        operation_sources[operation_id] = f"current-run-default:{default_source}"
-
+# Offline EnterpriseId portion of `resolve_business_unit_by_name_and_enterprise`.
+# Selection is owned by the shared Payables policy; CRM stays in preflight.
+def _create_enterprise_resolution(contract, blueprint, baseline):
+    """Delegate selection; retain the existing portable resolution envelope."""
+    import copy
+    selected = copy.deepcopy(blueprint)
+    receipts = _resolve_payables_enterprise_context(contract, selected, baseline)
+    creates = {op["id"] for op in blueprint["operations"] if op["action"] == "create"}
+    ids = sorted({str(row.get("EnterpriseId")).strip()
+                  for rows in (baseline.rows.values() if baseline else [])
+                  for row in rows if str(row.get("EnterpriseId") or "").strip()})
     return {
-        "baselineDistinctEnterpriseIds": sorted(baseline_ids),
-        "currentRunDefaultEnterpriseId": default,
-        "state": "ambiguous" if ambiguous else "resolved",
-        "operations": [
-            {
-                "operationId": operation_id,
-                "enterpriseId": operation_values[operation_id],
-                "source": operation_sources[operation_id],
-            }
-            for operation_id in sorted(operation_values)
-        ],
+        "baselineDistinctEnterpriseIds": ids,
+        "currentRunDefaultEnterpriseId": ids[0] if len(ids) == 1 else None,
+        "state": "resolved",
+        "operations": [{"operationId": item["operationId"],
+                        "enterpriseId": item["enterpriseId"], "source": item["source"]}
+                       for item in receipts if item["operationId"] in creates],
     }
 
 
@@ -1590,6 +1601,28 @@ def _validate_interest_account_receipt(
                 return
         except AdapterError:
             continue
+    # An explicit waiver records a failed check; it never claims a usable CCID.
+    if baseline is not None:
+        from interest_account_override import validate_override, warning as override_warning
+        for item in blueprint.get('prerequisites', []):
+            if validate_override(item, operation=operation, account=account, ledger=ledger,
+                                 baseline_sha256=baseline.archive_sha256):
+                _validate_reference_provenance(item.get('provenance'), blueprint.get('referenceContext'), baseline)
+                if override_warning(item) not in blueprint.get('warnings', []):
+                    raise AdapterError('The explicit account override and risk must remain visible in the import preview.')
+                return
+    # A deferred account is not valid or created yet. Only the narrow, bound
+    # creation rejection permits preparing a package for normal import approval.
+    if baseline is not None:
+        from interest_account_fsm_fallback import validate_deferral
+        for item in blueprint.get('prerequisites', []):
+            if validate_deferral(item, operation=operation, account=account, ledger=ledger,
+                                 baseline_sha256=baseline.archive_sha256):
+                _validate_reference_provenance(item.get('provenance'), blueprint.get('referenceContext'), baseline)
+                required = (f"Operation {operation['id']}: the import will attempt to create the missing account combination while saving Invoice Options. Include this effect in the exact import preview and approval.")
+                if required not in blueprint.get('warnings', []):
+                    raise AdapterError('FSM account creation effect must be included in the import preview warnings.')
+                return
     raise AdapterError(
         f"Operation {operation['id']} InterestSegments requires a valid existing CCID receipt "
         "from validate_account_segments_read_only, bound to this operation, target, ledger, "
@@ -1692,7 +1725,7 @@ def _validate_blueprint_failfast(
         if action == "create":
             _validate_create_ui_required_fields(values, operation_id)
         # EnterpriseId is required by the FSM create row.  It can be supplied
-        # explicitly by the requester, inherited from the current-run default,
+        # selected by the shared Payables create-context policy,
         # or defaulted only from one distinct nonblank value in the baseline.
         # Updates retain the value already present in the fresh export.
         if action == "create" and "EnterpriseId" in entity["headers"]:
@@ -1783,6 +1816,10 @@ def _validate_blueprint_failfast(
             # Include it when checking enabled-interest dependencies.
             ui_values = {**values, "SOBName": sob_name}
         _validate_invoice_ui_values(entity, ui_values, operation_id)
+        if action == "create":
+            _validate_income_tax_region_request(
+                entity, values, _effective_invoice_values(entity, values, action), operation_id
+            )
         if baseline is not None:
             matches = _row_index(baseline, entity)
             if action == "update" and target_tuple not in matches:
@@ -1802,13 +1839,34 @@ def _validate_blueprint_failfast(
                 # an Invoice-owned change.
                 resulting_row = dict(matches[target_tuple])
                 resulting_row.update(_effective_invoice_values(entity, values))
+                if (entity_name == "AP_SYSTEM_PARAMETER"
+                        and "IncomeTaxRegionFlag" in values
+                        and resulting_row.get("CombinedFilingFlag") == "N"
+                        and resulting_row.get("IncomeTaxRegionFlag") == "Y"):
+                    raise AdapterError(
+                        f"Operation {operation_id}: Use supplier tax region cannot be Yes "
+                        "while Use combined filing program is No. Set both to No, or "
+                        "enable combined filing to use the supplier tax region."
+                    )
+                if (entity_name == "AP_SYSTEM_PARAMETER"
+                        and set(values) & {"CombinedFilingFlag", "IncomeTaxRegionFlag", "IncomeTaxRegion"}
+                        and resulting_row.get("CombinedFilingFlag") == "N"
+                        and resulting_row.get("IncomeTaxRegion", "")):
+                    raise AdapterError(
+                        f"Operation {operation_id}: Income Tax Region must be blank when "
+                        "Use combined filing program is No. Request an explicit clear of "
+                        "IncomeTaxRegion or keep combined filing enabled; the populated "
+                        "exported value cannot be promised preservation."
+                    )
+                _validate_income_tax_region_request(
+                    entity, values, resulting_row, operation_id, matches[target_tuple]
+                )
                 _validate_invoice_ui_dependencies(resulting_row, operation_id)
                 _validate_payment_owned_values(
                     entity, action, resulting_row, operation_id
                 )
         _validate_interest_account_receipt(blueprint, entity, operation, baseline)
-    # Resolve all creates together because an explicit EnterpriseId on one row
-    # establishes (or conflicts with) the current-run default for later rows.
+    # Recheck creates against the same baseline; IDs never become row defaults.
     resolution = _create_enterprise_resolution(contract, blueprint, baseline)
     persisted = blueprint.get("enterpriseIdResolution")
     if persisted is not None and persisted not in ({}, resolution):
@@ -1938,6 +1996,16 @@ def _requirement_contract(
     return expected
 
 
+def _customer_view(value):
+    """Return a display copy without internal provenance; never mutate execution data."""
+    if isinstance(value, dict):
+        return {key: _customer_view(item) for key, item in value.items()
+                if key not in {"sourceIds", "sourceEvidence"}}
+    if isinstance(value, list):
+        return [_customer_view(item) for item in value]
+    return value
+
+
 def normalize_design(
     contract: dict[str, Any],
     baseline_path: Path,
@@ -1947,10 +2015,21 @@ def normalize_design(
     baseline = _read_package(baseline_path, contract)
     design = _read_json(design_path)
     blueprint = _normalized_blueprint(contract, design)
+    _resolve_payables_enterprise_context(contract, blueprint, baseline)
     _validate_blueprint(contract, blueprint, baseline)
     blueprint["enterpriseIdResolution"] = _create_enterprise_resolution(
         contract, blueprint, baseline
     )
+    for operation in blueprint["operations"]:
+        if (operation["entity"] == "AP_SYSTEM_PARAMETER"
+                and operation["values"].get("CombinedFilingFlag") == "N"):
+            message = (
+                f"Operation {operation['id']}: turning off Use combined filing program "
+                "also sets Use supplier tax region to No. The candidate and fresh-export "
+                "checks expect both flags to be N; unrelated values must be preserved."
+            )
+            if message not in blueprint["warnings"]:
+                blueprint["warnings"].append(message)
     requirements = _requirements(contract, blueprint)
     design_sha = _sha256_bytes(_canonical_bytes(blueprint))
     entities = _entity_map(contract)
@@ -1978,7 +2057,7 @@ def normalize_design(
         "warnings": blueprint["warnings"],
         "requirementCount": len(requirements),
     }
-    return blueprint, preview, requirements
+    return blueprint, _customer_view(preview), requirements
 
 
 def _candidate_rows(
@@ -3200,6 +3279,7 @@ def main(argv: list[str] | None = None) -> int:
             )
         else:
             raise AdapterError(f"Unknown command {args.command!r}.")
+        result = _customer_view(result)
         if args.report:
             _write_new_json(args.report, result)
         print(json.dumps(result, indent=2, sort_keys=True, ensure_ascii=False))

@@ -37,15 +37,14 @@ It splits that value on whitespace and uses the single scope token containing
 or more than one matching scope token exists, stop before requesting a token and
 fix the `scope` property.
 
-Default Knowledge Management token cache, local to this task skill:
-
-```text
-pillars/cx/sales/sales-orchestration/sales-plays-and-content/.fusionaim_km_token.json
-```
-
-The task-local `.gitignore` excludes this cache. Keep it separate from
-`.fusionaim_token.json` and `.fusionaim_boss_token.json`. The client refreshes
-the Knowledge Management cache and retries exactly once after HTTP 401 or 403.
+The default `--token-cache auto` delegates storage to the shared OAuth service
+at `~/.fusionaim/<profile-fingerprint>_token.json`, outside the repository. The
+fingerprint binds the approved issuer/endpoints, client, target, and selected
+scope, keeping the Knowledge Management profile separate from other scopes.
+Use the same narrowed scope for token acquisition and every request, including
+the single retry. Repository-local cache paths are rejected; never copy tokens
+into the checkout or project workspace. For the declared CONTENT_SEARCH read,
+the wrapper refreshes the managed cache and retries once after HTTP 401 or 403.
 
 If the interactive authorization callback returns `unauthorized_client`, stop
 without retrying. The configured OAuth client or regular scope is not accepted

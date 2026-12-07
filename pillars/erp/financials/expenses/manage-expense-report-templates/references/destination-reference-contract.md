@@ -4,6 +4,11 @@ Use the baseline only to resolve existing identities, verify exact CSV schema,
 and preserve values. Existing template/type usage never defines the full valid
 category, business-unit, or ledger population.
 
+For missing BU names during EBS intake, the separate
+[BU discovery route](ebs-business-unit-discovery.md) permits an earlier read
+without a baseline. Its evidence is discovery-only and must not be supplied as
+this baseline-bound reference evidence.
+
 The workflow selects these read-only operations through
 `core/fusion-api/rest-api-client/scripts/fusion_rest_client.py`, with the exact
 destination properties, core OAuth, and `REST-Framework-Version: 9`:

@@ -6,6 +6,10 @@ Run with fresh, same-environment task template and populated export ZIPs.
 """
 
 from __future__ import annotations
+import sys as _artifact_sys
+from pathlib import Path as _ArtifactPath
+_artifact_sys.path.insert(0, str(_ArtifactPath(__file__).resolve().parent))
+from artifact_publication import publish_files, publish_json
 
 import argparse
 import csv
@@ -310,16 +314,7 @@ def build(workbook: Path, template: Path, current_export: Path, environment: str
         for info in source.infolist():
             archive.writestr(copy(info), payloads[info.filename])
     if _memory_archive is None:
-        output.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-        # This candidate may later be bound to core approval. Create exclusively
-        # with private permissions, including when a dangling symlink exists.
-        descriptor = os.open(output, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-        try:
-            with os.fdopen(descriptor, "wb") as target:
-                target.write(memory.getvalue())
-        except BaseException:
-            output.unlink()
-            raise
+        publish_files({output: memory.getvalue()})
     return result
 
 

@@ -26,11 +26,13 @@ inputs:
   - "setup_task_scope"
   - "setup_data_artifacts"
   - "expenses_system_options_input_workbook (optional)"
+  - "ebs_profile_csv_and_source_bound_scope_decisions (optional)"
 outputs:
   - "setup_task_plan"
   - "setup_data_routing"
   - "validation_checkpoints"
   - "expenses_system_options_intake_validation (when workbook supplied)"
+  - "ebs_profile_workbook_and_source_lineage (when EBS CSV supplied)"
   - "skill_run_record"
   - "token_usage_record"
 depends_on:
@@ -169,6 +171,18 @@ Use this task metadata when invoking those skills:
 
 ## Input Workbook
 
+When input is an EBS profile CSV, use the parent [EBS profile intake](../references/ebs-profile-migration.md)
+first. It accounts for every profile and requests explicit scope/behavior
+decisions for unresolved mappings. Only reviewed mappings owned by this task
+may populate this workbook. Tax enablement routes to Manage Tax Fields. A
+profile display-name hint or user-approved proposed mapping is not a confirmed
+FSM field contract, and does not waive this task's rule-readiness gate.
+
+Use the [EBS workbook handoff](references/ebs-profile-intake.md) for source-bound
+conversion with `from-ebs`. The maintained approver mapping converts
+AP_WEB_ALLOW_OVERRIDE_APPROVER Y/N to Allow Overriding Approver Yes/No.
+It does not migrate approval workflow rules or identify an approver person.
+
 The [blank intake workbook](assets/ManageExpensesSystemOptions_Input.xlsx) uses the
 same title, instructions, gray headers, banded tables, and 500-row capacity as
 the Expense Report Templates input workbook. Its `User Options`, `Corporate
@@ -273,6 +287,12 @@ node scripts/expense_system_options_intake.mjs build-import \
   --output /absolute/path/ManageExpensesSystemOptions_Edit.zip \
   --manifest-output /absolute/path/import-manifest.json
 ```
+
+The builder compares each requested setting with the validated baseline and
+reports create, update, or no_change. When all settings already match, it
+writes a no-change manifest (when requested) and no ZIP; do not submit an
+unchanged setup package just to demonstrate an import. Mixed requests preserve
+unchanged settings and include only changed intent in the manifest records.
 
 The builder binds the supplied ProcessId to the export metadata or, for the
 observed `-999` placeholder, to the unchanged exporter ZIP. It verifies

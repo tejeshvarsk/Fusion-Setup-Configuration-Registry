@@ -71,12 +71,12 @@ def run_knowledge_client() -> int:
         args.header, separator_hint="header Name=value or Name: value"
     )
     json_body = load_json_body(args)
-    url = build_url(props, args.endpoint, query_params)
+    url = build_url(auth_props, args.endpoint, query_params)
     access_token = get_token(auth_props, args)
 
     try:
         content, response_headers, status = request_bytes(
-            props,
+            auth_props,
             url,
             method=args.method,
             access_token=access_token,
@@ -90,7 +90,7 @@ def run_knowledge_client() -> int:
         print("Cached access token was rejected by Fusion. Running login flow again.", file=sys.stderr)
         access_token = get_token(auth_props, args, force_login=True)
         content, response_headers, status = request_bytes(
-            props,
+            auth_props,
             url,
             method=args.method,
             access_token=access_token,
