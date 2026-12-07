@@ -1,0 +1,41 @@
+{
+  "$schema": "../../../../schemas/skill-run.schema.json",
+  "run_id": "20261124T074228Z-project-workspace-initializer",
+  "skill_id": "core.project-mgmt.project-workspace-initializer",
+  "started_at": "2026-11-24T07:42:28Z",
+  "completed_at": "2026-11-24T07:42:28Z",
+  "status": "completed",
+  "inputs": [
+    "project_id=business-unit-setup-demo",
+    "project_name=FSCR Setup Sanity Check",
+    "customer=Doyensys (krsethur)",
+    "implementation_objective=Standalone FSCR environment readiness check for ERP Financials General Ledger",
+    "workspace_root=project/business-unit-setup-demo"
+  ],
+  "outputs": [
+    "project_state",
+    "artifact_index",
+    "workspace_folder_structure",
+    "objective",
+    "project_readme",
+    "runbook_creation_deferred"
+  ],
+  "artifact_refs": [
+    "project/business-unit-setup-demo/state/project-state.json",
+    "project/business-unit-setup-demo/artifacts/artifact-index.json",
+    "project/business-unit-setup-demo/artifacts/router/project-objective-classifier/current/objective.json",
+    "project/business-unit-setup-demo/state/runs/20261124T074228Z-project-workspace-initializer.json",
+    "project/business-unit-setup-demo/README.md"
+  ],
+  "notes": "Initialized a local implementation project workspace from project/_template. Run Book creation was deferred with --no-create-runbook.",
+  "token_usage": {
+    "estimation_method": "chars/4 estimate",
+    "estimated_input_tokens": 198,
+    "estimated_output_tokens": 13662,
+    "estimated_total_tokens": 13860,
+    "artifacts_written": 6,
+    "files_read": 2,
+    "log_ref": "project\\business-unit-setup-demo\\artifacts\\shared\\token-usage\\current\\token-usage-log.md",
+    "notes": "Default token usage estimate for project workspace initialization."
+  }
+}

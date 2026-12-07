@@ -1,0 +1,23 @@
+{
+  "prevalidation_status": "SKIPPED",
+  "readiness": "unverified",
+  "timestamp": "2026-11-24T10:05:00Z",
+  "project_id": "business-unit-setup-demo",
+  "user_instruction_reference": "User explicitly chose 'Skip prevalidation, proceed to BU creation' when asked for a run-or-skip choice before creating Business Unit 'SK Business Unit 2'.",
+  "source_request_reference": "Plain-language request: create Business Unit 'SK Business Unit 2' under the same Legal Entity and Ledger as the existing 'SK Business Unit', ERP / Financials / Organization Structures.",
+  "selected_scope": {
+    "pillar": "ERP",
+    "offering": "Financials",
+    "functional_area": "Organization Structures",
+    "functional_area_code": "ORA_ASK_ORGANIZATION_STRUCTURE",
+    "task_code": "FUN_MANAGE_BUSINESS_UNIT",
+    "task_name": "Manage Business Unit"
+  },
+  "task_mapping_reference": "pillars/erp/financials/organization-structures/manage-business-unit.md",
+  "user_supplied_reason": "Environment connectivity, authentication, and Data Loader access were already confirmed for this environment via the General Ledger standalone readiness check and its Data Loader recheck; user judged a separate formal readiness report for this narrow single-task scope unnecessary.",
+  "prior_assessment_report_references": [
+    "project/business-unit-setup-demo/artifacts/shared/validation/prevalidation/20261124T075447Z-prevalidation-standalone/readiness.json",
+    "project/business-unit-setup-demo/artifacts/shared/validation/prevalidation/20261124T095911Z-prevalidation-recheck/readiness.json"
+  ],
+  "notes": "Skipping prevalidation does not waive the Manage Business Unit task's own duplicate-check, native reference-set creation approval, Data Loader approval, and FSM log verification gates; those remain mandatory and are applied independently for this task."
+}

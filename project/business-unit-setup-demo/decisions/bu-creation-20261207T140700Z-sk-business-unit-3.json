@@ -1,0 +1,68 @@
+{
+  "decision_type": "bu_creation",
+  "timestamp": "2026-12-07T14:11:00Z",
+  "project_id": "business-unit-setup-demo",
+  "source_request_reference": "Plain-language request: create Business Unit 'SK Business Unit 3' under the same Legal Entity and Ledger as the existing 'SK Business Unit', ERP / Financials / Organization Structures.",
+  "selected_scope": {
+    "pillar": "ERP",
+    "offering": "Financials",
+    "functional_area": "Organization Structures",
+    "functional_area_code": "ORA_ASK_ORGANIZATION_STRUCTURE",
+    "task_code": "FUN_MANAGE_BUSINESS_UNIT",
+    "task_name": "Manage Business Unit"
+  },
+  "task_mapping_reference": "pillars/erp/financials/organization-structures/manage-business-unit.md",
+  "duplicate_check": {
+    "method": "GET /fscmRestApi/resources/11.13.18.05/finBusinessUnitsLOV?q=BusinessUnitName='SK Business Unit 3'",
+    "result": "zero_matches_new"
+  },
+  "ledger_resolution": {
+    "requested_name": "SK Ledger US",
+    "resolved_ledger_id": 300000343746154
+  },
+  "legal_entity_resolution": {
+    "requested_name": "SK Vision Corporate HQ",
+    "resolved_legal_entity_id": 300000343746113,
+    "ledger_legal_entity_association_verified": true
+  },
+  "default_reference_set_decision": {
+    "options_presented": [
+      "Reuse COMMON (same as SK Business Unit)",
+      "Reuse SK_SET_2 (same as SK Business Unit 2)",
+      "Create new SK_SET_3"
+    ],
+    "user_choice": "Create new SK_SET_3",
+    "created_set": {
+      "set_code": "SK_SET_3",
+      "set_name": "SK Business Unit 3 Reference Set",
+      "set_id": 300000345606960,
+      "creation_route": "POST /fscmRestApi/resources/11.13.18.05/setIdSets via core.fusion-api.rest-api-client",
+      "approval": "explicit user approval obtained before POST"
+    }
+  },
+  "import_artifact": {
+    "zip_path": "project/business-unit-setup-demo/exports/financials/organization-structures/manage-business-unit/sk-business-unit-3-create.zip",
+    "row": {
+      "Name": "SK Business Unit 3",
+      "DefaultSetCode": "SK_SET_3",
+      "PrimaryLedgerName": "SK Ledger US",
+      "LegalEntityName": "SK Vision Corporate HQ",
+      "Status": "A"
+    },
+    "import_route": "shared.setup-import.task-level-import (setupTaskCSVImports)",
+    "approval": "explicit user approval obtained before submission",
+    "request_id": "10298175",
+    "process_result": "Completed successfully; BusinessUnit detail object 1/1 rows succeeded, 0 failed",
+    "process_log_path": "project/business-unit-setup-demo/artifacts/shared/setup-import/task-level-import/manage_business_unit/doyensys_setup_task_csv_import_fun_manage_business_unit_100009028871895_process_log.txt"
+  },
+  "post_import_verification": {
+    "method": "GET /fscmRestApi/resources/11.13.18.05/finBusinessUnitsLOV?q=BusinessUnitName='SK Business Unit 3'",
+    "result": {
+      "BusinessUnitId": 300000345533667,
+      "ActiveFlag": true,
+      "PrimaryLedgerId": "300000343746154",
+      "LegalEntityId": "300000343746113"
+    }
+  },
+  "notes": "Mirrors the SK Business Unit 2 creation pattern (same LE/ledger foundation, dedicated per-unit reference set), per user's explicit choice when offered COMMON / SK_SET_2 / new-set options."
+}

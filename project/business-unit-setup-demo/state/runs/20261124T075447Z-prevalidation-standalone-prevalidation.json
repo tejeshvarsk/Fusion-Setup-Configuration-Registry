@@ -1,0 +1,38 @@
+{
+  "$schema": "../../../../schemas/skill-run.schema.json",
+  "run_id": "20261124T075447Z-prevalidation-standalone-prevalidation",
+  "skill_id": "shared.validation.prevalidation",
+  "started_at": "2026-11-24T07:30:00Z",
+  "completed_at": "2026-11-24T07:54:47Z",
+  "status": "completed",
+  "inputs": [
+    "assessment_stage=full_readiness",
+    "pillar=ERP",
+    "offering=Financials (XLE_FINANCIALS_JUR)",
+    "functional_areas=[ORA_FIN_GENERAL_LEDGER]",
+    "project_context=business-unit-setup-demo",
+    "prevalidation_choice=run (explicit standalone request)"
+  ],
+  "outputs": [
+    "prevalidation_decision",
+    "prevalidation_json",
+    "prevalidation_html",
+    "diagnostics_and_audit_summary"
+  ],
+  "artifact_refs": [
+    "project/business-unit-setup-demo/decisions/prevalidation-20261124T075447Z-prevalidation-standalone.json",
+    "project/business-unit-setup-demo/artifacts/shared/validation/prevalidation/20261124T075447Z-prevalidation-standalone/readiness.json",
+    "project/business-unit-setup-demo/artifacts/shared/validation/prevalidation/20261124T075447Z-prevalidation-standalone/readiness.html"
+  ],
+  "notes": "Standalone full_readiness assessment scoped to ERP/Financials/General Ledger. Overall decision NOT READY: Data Loader API accessibility returned HTTP 403 after one token refresh/retry (authorization_or_privilege), and Run Book existing-journey detail-read readiness could not be verified because this user has no existing Run Book in this environment (framework_limitation). All other required categories (environment/authentication, repository catalog resolution, live offering/functional-area availability, live setup-task identity match with full pagination, Run Book listing connectivity, consolidated privilege/connectivity) passed. No Fusion mutation, Run Book creation, or Set Optin was performed.",
+  "token_usage": {
+    "estimation_method": "chars/4 estimate",
+    "estimated_input_tokens": 45000,
+    "estimated_output_tokens": 9000,
+    "estimated_total_tokens": 54000,
+    "artifacts_written": 5,
+    "files_read": 15,
+    "log_ref": "project/business-unit-setup-demo/artifacts/shared/token-usage/current/token-usage-log.md",
+    "notes": "Rough estimate for the standalone prevalidation run (BOSS/FSM reads, run-book listing, data-loader probe, report generation)."
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "environment": "doyensys",
+  "taskCode": "FUN_MANAGE_BUSINESS_UNIT",
+  "taskName": "Manage Business Unit",
+  "zipFile": "project\\business-unit-setup-demo\\exports\\financials\\organization-structures\\manage-business-unit\\sk-business-unit-3-create.zip",
+  "processId": "100009028871895"
+}

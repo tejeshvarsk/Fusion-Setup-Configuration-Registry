@@ -1,0 +1,21 @@
+{
+  "prevalidation_status": "RUN",
+  "assessment_stage": "full_readiness",
+  "run_id": "20261124T075447Z-prevalidation-standalone",
+  "timestamp": "2026-11-24T07:54:47Z",
+  "user_instruction_reference": "User asked for a sanity test to show the team FSCR setup is working; scoped by the user to ERP pillar, Financials offering, General Ledger functional area.",
+  "source_request_reference": "Standalone readiness check requested in chat; no requirements artifact supplied.",
+  "scope": {
+    "pillar": "ERP",
+    "offering": "Financials",
+    "functional_areas": [
+      "ORA_FIN_GENERAL_LEDGER"
+    ]
+  },
+  "mapping_reference": "project/business-unit-setup-demo/artifacts/shared/runbook/current/identified-task-mapping.json",
+  "readiness": "NOT_READY",
+  "report_references": [
+    "project/business-unit-setup-demo/artifacts/shared/validation/prevalidation/20261124T075447Z-prevalidation-standalone/readiness.json",
+    "project/business-unit-setup-demo/artifacts/shared/validation/prevalidation/20261124T075447Z-prevalidation-standalone/readiness.html"
+  ]
+}

@@ -1,0 +1,181 @@
+{
+  "assessment_stage": "full_readiness",
+  "run_id": "20261124T104500Z-prevalidation-allpass",
+  "generated_at": "2026-11-24T10:45:00Z",
+  "target_environment": {
+    "name": "doyensys",
+    "base_url": "https://fa-esds-dev1-saasfademo1.ds-fa.oraclepdemos.com",
+    "release": "unknown"
+  },
+  "selected_scope": {
+    "pillar": "ERP",
+    "offering": "Financials",
+    "functional_areas": [
+      "ORA_FIN_GENERAL_LEDGER"
+    ],
+    "planned_setup_tasks": [],
+    "task_details": []
+  },
+  "checks": [
+    {
+      "check_name": "OAuth login and token acquisition (standard and boss_scope)",
+      "category": "environment_authentication",
+      "status": "PASS",
+      "required": true,
+      "repository_evidence": [
+        "core/auth/fusionEnv.properties: environment=doyensys, restBaseUrl=https://fa-esds-dev1-saasfademo1.ds-fa.oraclepdemos.com"
+      ],
+      "live_environment_evidence": [
+        "Standard-service token used successfully throughout this session for dozens of authenticated GET/POST calls (finBusinessUnitsLOV, setIdSets, dataLoaderBusinessObjects, Data Loader upload/initiate, Run Book REST). boss_scope token freshly re-acquired via interactive browser login this run and used successfully for availableSetupFunctionalAreasByOffering and tasksByFeature."
+      ],
+      "failure_classification": null,
+      "review_reason": null,
+      "implementation_message": "Login to the configured Fusion environment (doyensys) succeeded for both the standard and BOSS OAuth scopes.",
+      "support_action": "None required.",
+      "recommended_remediation": "None required.",
+      "artifact_references": [],
+      "external_identifiers": [],
+      "notes": "Confirmed by extensive successful live usage across this session, not a single isolated login call."
+    },
+    {
+      "check_name": "Repository catalog resolution: ERP / Financials / General Ledger",
+      "category": "catalog_readiness",
+      "status": "PASS",
+      "required": true,
+      "repository_evidence": [
+        "knowledge/setup-task-catalog/effective/offering-functional-area-task-catalog.json#offerings.XLE_FINANCIALS_JUR.functionalAreas.ORA_FIN_GENERAL_LEDGER (42 task occurrences / 37 unique task codes)",
+        "pillars/erp/financials/general-ledger/SKILL.md (resolved pillar skill path)"
+      ],
+      "live_environment_evidence": [
+        "Cross-confirmed live via the available-offerings and tasksByFeature checks below: the live environment returns the same offering code (XLE_FINANCIALS_JUR) and the same 37 unique General Ledger task codes as this repository catalog."
+      ],
+      "failure_classification": null,
+      "review_reason": null,
+      "implementation_message": "The General Ledger functional area and its setup tasks were resolved against the repository's effective setup-task catalog for the Financials offering.",
+      "support_action": "None required.",
+      "recommended_remediation": "None required.",
+      "artifact_references": [],
+      "external_identifiers": [],
+      "notes": "Scope narrowed to the General Ledger functional area only, at the user's request, for a lightweight check."
+    },
+    {
+      "check_name": "Live offering/functional-area availability and opt-in: Financials / General Ledger",
+      "category": "offering_functional_area_readiness",
+      "status": "PASS",
+      "required": true,
+      "repository_evidence": [
+        "knowledge/setup-task-catalog/effective/Offerings_catalog.json: XLE_FINANCIALS_JUR EnabledFlag=Y"
+      ],
+      "live_environment_evidence": [
+        "GET /api/boss/extraction/queries/ora/commonSetup/features/v1/availableSetupFunctionalAreasByOffering?parentShortName=XLE_FINANCIALS_JUR (boss_scope), this run: HTTP 200, returned featureShortName=ORA_FIN_GENERAL_LEDGER, featureName=General Ledger, isFeatureEnabledFlag=true, featureId=100000000120998, mappingId=100000010868176."
+      ],
+      "failure_classification": null,
+      "review_reason": null,
+      "implementation_message": "The Financials offering is available in this environment and the General Ledger functional area is enabled/opted in.",
+      "support_action": "None required.",
+      "recommended_remediation": "None required.",
+      "artifact_references": [],
+      "external_identifiers": ["featureId=100000000120998", "mappingId=100000010868176"],
+      "notes": "Re-verified live in this run, not carried forward."
+    },
+    {
+      "check_name": "Live setup-task identity/relationship match: General Ledger tasks (full pagination)",
+      "category": "setup_task_readiness",
+      "status": "PASS",
+      "required": true,
+      "repository_evidence": [
+        "knowledge/setup-task-catalog/effective/offering-functional-area-task-catalog.json#offerings.XLE_FINANCIALS_JUR.functionalAreas.ORA_FIN_GENERAL_LEDGER.tasks: 42 task occurrences, 37 unique taskShortName codes."
+      ],
+      "live_environment_evidence": [
+        "GET /api/boss/extraction/queries/ora/commonSetup/tasks/v1/$en/tasksByFeature?featureShortName=ORA_FIN_GENERAL_LEDGER&offeringShortName=XLE_FINANCIALS_JUR&$limit=100 (boss_scope), this run: HTTP 200, hasMore=false (full pagination), 37 unique task codes matching the repository catalog exactly."
+      ],
+      "failure_classification": null,
+      "review_reason": null,
+      "implementation_message": "Every General Ledger setup task in the repository catalog was found, with matching identity, in the live environment's task list for this offering/functional area.",
+      "support_action": "None required.",
+      "recommended_remediation": "None required.",
+      "artifact_references": [],
+      "external_identifiers": [],
+      "notes": "Re-verified live in this run, not carried forward."
+    },
+    {
+      "check_name": "Data Loader API accessibility",
+      "category": "data_loader_readiness",
+      "status": "PASS",
+      "required": true,
+      "repository_evidence": [
+        "core/data-loader/scripts/data_loader_metadata.py::BUSINESS_OBJECTS_PATH = /hcmRestApi/resources/latest/dataLoaderBusinessObjects"
+      ],
+      "live_environment_evidence": [
+        "GET /hcmRestApi/resources/latest/dataLoaderBusinessObjects?onlyData=true&limit=1&offset=0 (standard scope), this run: HTTP 200 with a valid JSON collection envelope (items array, 1 row). Also exercised end-to-end this session via a real FSM Business Unit create/upload/initiate that succeeded (1/1 loaded, 0 failed)."
+      ],
+      "failure_classification": null,
+      "review_reason": null,
+      "implementation_message": "Access to the Data Loader setup-data collection API is confirmed for this user/environment, and was exercised end-to-end with a real successful load this session.",
+      "support_action": "None required.",
+      "recommended_remediation": "None required.",
+      "artifact_references": [],
+      "external_identifiers": [],
+      "notes": "Previously REVIEW NEEDED (HTTP 403) in run 20261124T075447Z-prevalidation-standalone; resolved after an administrator privilege grant, confirmed in run 20261124T095911Z-prevalidation-recheck, and now additionally proven by a real successful FSM load."
+    },
+    {
+      "check_name": "Run Book listing connectivity",
+      "category": "runbook_read_readiness",
+      "status": "PASS",
+      "required": true,
+      "repository_evidence": [
+        "core/runbook/SKILL.md: list-runbooks read-only subcommand"
+      ],
+      "live_environment_evidence": [
+        "core/runbook/scripts/runbook_rest.py list-runbooks, this run: HTTP 200, returned 1 Run Book ('Business Unit Setup Demo', WorkerJourneyId 300000345190873, status Completed, 1 of 1 tasks completed)."
+      ],
+      "failure_classification": null,
+      "review_reason": null,
+      "implementation_message": "Run Book listing succeeded and returned the active Run Book created earlier this session.",
+      "support_action": "None required.",
+      "recommended_remediation": "None required.",
+      "artifact_references": [],
+      "external_identifiers": ["workerJourneyId=300000345190873"],
+      "notes": "Previously returned an empty list (no Run Book existed yet); a real Run Book now exists and was listed successfully."
+    },
+    {
+      "check_name": "Run Book existing-journey detail-read readiness",
+      "category": "runbook_read_readiness",
+      "status": "PASS",
+      "required": true,
+      "repository_evidence": [
+        "core/runbook/SKILL.md: task-detail read-only subcommand"
+      ],
+      "live_environment_evidence": [
+        "core/runbook/scripts/runbook_rest.py task-detail --journey-id 300000345190873 --parent-worker-journey-id 300000345190875 --worker-journey-task-id 300000345190878, this run: HTTP 200, returned full task detail for 'Manage Business Unit' (status Completed) including its Data Load Status section (Business Unit object, Success, 1 loaded, 0 errors, 0 skipped)."
+      ],
+      "failure_classification": null,
+      "review_reason": null,
+      "implementation_message": "Reading an existing Run Book journey's task detail, including its Data Load Status, succeeded.",
+      "support_action": "None required.",
+      "recommended_remediation": "None required.",
+      "artifact_references": [],
+      "external_identifiers": ["workerJourneyTaskId=300000345190878"],
+      "notes": "Previously REVIEW NEEDED (framework_limitation) because no existing Run Book/task existed to read. The Run Book created and completed earlier this session (creating 'SK Business Unit 2') provided a real example, and the read succeeded."
+    },
+    {
+      "check_name": "Consolidated authentication / authorization / transport / catalog-registration connectivity",
+      "category": "privilege_connectivity",
+      "status": "PASS",
+      "required": true,
+      "repository_evidence": [],
+      "live_environment_evidence": [
+        "Every HTTP request issued this run and this session (BOSS available-offerings, BOSS availableSetupFunctionalAreasByOffering, BOSS tasksByFeature, standard-service Data Loader probe, standard-service Run Book list/task-detail, native setIdSets create, FSM Business Unit upload/initiate) reached the configured Fusion origin https://fa-esds-dev1-saasfademo1.ds-fa.oraclepdemos.com and received real, successful HTTP responses; no transport-level failures, timeouts, or authorization rejections occurred."
+      ],
+      "failure_classification": null,
+      "review_reason": null,
+      "implementation_message": "Network transport, authentication, and catalog-registered request handling all worked correctly end to end for this environment and client, including a real mutating Data Loader operation.",
+      "support_action": "None required.",
+      "recommended_remediation": "None required.",
+      "artifact_references": [],
+      "external_identifiers": [],
+      "notes": "No outstanding findings remain."
+    }
+  ],
+  "overall_decision": "READY"
+}

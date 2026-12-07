@@ -1,0 +1,30 @@
+{
+  "schema_version": "1.0",
+  "offering": "Financials",
+  "functional_area": "Organization Structures",
+  "tasks": [
+    {
+      "sequence": 1,
+      "task_name": "Manage Business Unit",
+      "task_code": "FUN_MANAGE_BUSINESS_UNIT",
+      "offering": "Financials",
+      "functional_area": "Organization Structures",
+      "skill_path": "pillars/erp/financials/organization-structures/manage-business-unit.md",
+      "skill_selection": {
+        "status": "selected",
+        "selected_by": "FLAT_TASK_GUIDANCE_FILE",
+        "candidates": [
+          "pillars/erp/financials/organization-structures/manage-business-unit.md"
+        ],
+        "context_relation": "unscoped-guidance",
+        "project_context": {
+          "offering": "Financials",
+          "functional_area": "Organization Structures"
+        },
+        "skill_context": null
+      },
+      "match_status": "matched",
+      "business_objects": []
+    }
+  ]
+}

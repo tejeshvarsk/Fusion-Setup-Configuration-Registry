@@ -1,0 +1,569 @@
+{
+  "assessment_stage": "full_readiness",
+  "run_id": "20261124T075447Z-prevalidation-standalone",
+  "generated_at": "2026-11-24T07:54:47Z",
+  "target_environment": {
+    "name": "doyensys",
+    "base_url": "https://fa-esds-dev1-saasfademo1.ds-fa.oraclepdemos.com",
+    "release": "unknown"
+  },
+  "selected_scope": {
+    "pillar": "ERP",
+    "offering": "Financials",
+    "functional_areas": [
+      "ORA_FIN_GENERAL_LEDGER"
+    ],
+    "planned_setup_tasks": [
+      "Manage Primary Ledgers",
+      "Assign Legal Entities",
+      "Specify Ledger Options",
+      "Assign Balancing Segment Values to Legal Entities",
+      "Assign Balancing Segment Values to Ledger",
+      "Manage Reporting Currencies",
+      "Manage Secondary Ledgers",
+      "Specify Ledger Options",
+      "Complete Primary to Secondary Ledger Mapping",
+      "Assign Balancing Segment Values to Legal Entities",
+      "Manage Reporting Currencies",
+      "Assign Balancing Segment Values to Ledger",
+      "Review and Submit Accounting Configuration",
+      "Manage Ledger Data Access for Users",
+      "Open First Period",
+      "Manage Ledger Sets",
+      "Manage Data Access Sets",
+      "Manage Data Access Set Data Access for Users",
+      "Manage Accounting Automation",
+      "Manage Suspense Accounts",
+      "Manage Statistical Units of Measure",
+      "Manage Accounting and Reporting Sequences",
+      "Manage Journal Sources",
+      "Manage Journal Categories",
+      "Manage Journal Approval Rules",
+      "Manage AutoPost Criteria Sets",
+      "Manage Journal Reversal Criteria Sets",
+      "Manage Clearing Accounts Reconciliation",
+      "Manage General Ledger Profile Options",
+      "Manage General Ledger Descriptive Flexfields",
+      "Manage General Ledger Lookup Values",
+      "Manage Processing Schedules",
+      "Manage Storage Parameters",
+      "Run Optimization",
+      "Manage Allocations and Periodic Entries",
+      "Manage Revaluations",
+      "Manage Accounts for FX Transfer and FX Revaluation in Spreadsheet",
+      "Manage Historical Rates",
+      "Manage Close Monitor Setup",
+      "Complete Primary to Secondary Ledger Mapping",
+      "Create Cross Validation Rules in Spreadsheet",
+      "View Accounting Configuration Summary"
+    ],
+    "task_details": [
+      {
+        "sequence": 1,
+        "functional_area_code": "ORA_FIN_GENERAL_LEDGER",
+        "functional_area_name": "General Ledger",
+        "task_code": "GL_MANAGE_PRIMARY_LEDGERS",
+        "task_name": "Manage Primary Ledgers",
+        "phase": "Unspecified"
+      },
+      {
+        "sequence": 2,
+        "functional_area_code": "ORA_FIN_GENERAL_LEDGER",
+        "functional_area_name": "General Ledger",
+        "task_code": "GL_ASSIGN_LEGAL_ENTITIES",
+        "task_name": "Assign Legal Entities",
+        "phase": "Unspecified"
+      },
+      {
+        "sequence": 3,
+        "functional_area_code": "ORA_FIN_GENERAL_LEDGER",
+        "functional_area_name": "General Ledger",
+        "task_code": "GL_SPECIFY_LEDGER_OPTIONS",
+        "task_name": "Specify Ledger Options",
+        "phase": "Unspecified"
+      },
+      {
+        "sequence": 4,
+        "functional_area_code": "ORA_FIN_GENERAL_LEDGER",
+        "functional_area_name": "General Ledger",
+        "task_code": "GL_ASSIGN_BALANCING_SEGMENT_VALUES_TO_LEGAL_ENTITIES",
+        "task_name": "Assign Balancing Segment Values to Legal Entities",
+        "phase": "Unspecified"
+      },
+      {
+        "sequence": 5,
+        "functional_area_code": "ORA_FIN_GENERAL_LEDGER",
+        "functional_area_name": "General Ledger",
+        "task_code": "GL_ASSIGN_BALANCING_SEGMENT_VALUES_TO_LEDGER",
+        "task_name": "Assign Balancing Segment Values to Ledger",
+        "phase": "Unspecified"
+      },
+      {
+        "sequence": 6,
+        "functional_area_code": "ORA_FIN_GENERAL_LEDGER",
+        "functional_area_name": "General Ledger",
+        "task_code": "GL_MANAGE_REPORTING_CURRENCIES",
+        "task_name": "Manage Reporting Currencies",
+        "phase": "Unspecified"
+      },
+      {
+        "sequence": 7,
+        "functional_area_code": "ORA_FIN_GENERAL_LEDGER",
+        "functional_area_name": "General Ledger",
+        "task_code": "GL_MANAGE_SECONDARY_LEDGERS",
+        "task_name": "Manage Secondary Ledgers",
+        "phase": "Unspecified"
+      },
+      {
+        "sequence": 8,
+        "functional_area_code": "ORA_FIN_GENERAL_LEDGER",
+        "functional_area_name": "General Ledger",
+        "task_code": "GL_SPECIFY_LEDGER_OPTIONS",
+        "task_name": "Specify Ledger Options",
+        "phase": "Unspecified"
+      },
+      {
+        "sequence": 9,
+        "functional_area_code": "ORA_FIN_GENERAL_LEDGER",
+        "functional_area_name": "General Ledger",
+        "task_code": "GL_COMPLETE_PRIMARY_TO_SECONDARY_LEDGER_MAPPING",
+        "task_name": "Complete Primary to Secondary Ledger Mapping",
+        "phase": "Unspecified"
+      },
+      {
+        "sequence": 10,
+        "functional_area_code": "ORA_FIN_GENERAL_LEDGER",
+        "functional_area_name": "General Ledger",
+        "task_code": "GL_ASSIGN_BALANCING_SEGMENT_VALUES_TO_LEGAL_ENTITIES",
+        "task_name": "Assign Balancing Segment Values to Legal Entities",
+        "phase": "Unspecified"
+      },
+      {
+        "sequence": 11,
+        "functional_area_code": "ORA_FIN_GENERAL_LEDGER",
+        "functional_area_name": "General Ledger",
+        "task_code": "GL_MANAGE_REPORTING_CURRENCIES",
+        "task_name": "Manage Reporting Currencies",
+        "phase": "Unspecified"
+      },
+      {
+        "sequence": 12,
+        "functional_area_code": "ORA_FIN_GENERAL_LEDGER",
+        "functional_area_name": "General Ledger",
+        "task_code": "GL_ASSIGN_BALANCING_SEGMENT_VALUES_TO_LEDGER",
+        "task_name": "Assign Balancing Segment Values to Ledger",
+        "phase": "Unspecified"
+      },
+      {
+        "sequence": 13,
+        "functional_area_code": "ORA_FIN_GENERAL_LEDGER",
+        "functional_area_name": "General Ledger",
+        "task_code": "GL_REVIEW_AND_SUBMIT_ACCOUNTING_CONFIGURATION",
+        "task_name": "Review and Submit Accounting Configuration",
+        "phase": "Unspecified"
+      },
+      {
+        "sequence": 14,
+        "functional_area_code": "ORA_FIN_GENERAL_LEDGER",
+        "functional_area_name": "General Ledger",
+        "task_code": "ORA_FUN_MANAGE_LEDGER_DATA_ACCESS_FOR_USERS",
+        "task_name": "Manage Ledger Data Access for Users",
+        "phase": "Unspecified"
+      },
+      {
+        "sequence": 15,
+        "functional_area_code": "ORA_FIN_GENERAL_LEDGER",
+        "functional_area_name": "General Ledger",
+        "task_code": "GL_MANAGE_ACCOUNTING_PERIODS",
+        "task_name": "Open First Period",
+        "phase": "Unspecified"
+      },
+      {
+        "sequence": 16,
+        "functional_area_code": "ORA_FIN_GENERAL_LEDGER",
+        "functional_area_name": "General Ledger",
+        "task_code": "GL_MANAGE_LEDGER_SETS",
+        "task_name": "Manage Ledger Sets",
+        "phase": "Unspecified"
+      },
+      {
+        "sequence": 17,
+        "functional_area_code": "ORA_FIN_GENERAL_LEDGER",
+        "functional_area_name": "General Ledger",
+        "task_code": "GL_MANAGE_DATA_ACCESS_SETS",
+        "task_name": "Manage Data Access Sets",
+        "phase": "Unspecified"
+      },
+      {
+        "sequence": 18,
+        "functional_area_code": "ORA_FIN_GENERAL_LEDGER",
+        "functional_area_name": "General Ledger",
+        "task_code": "ORA_FUN_MANAGE_DATA_ACCESS_SET_DATA_ACCESS_FOR_USERS",
+        "task_name": "Manage Data Access Set Data Access for Users",
+        "phase": "Unspecified"
+      },
+      {
+        "sequence": 19,
+        "functional_area_code": "ORA_FIN_GENERAL_LEDGER",
+        "functional_area_name": "General Ledger",
+        "task_code": "ORA_GL_MANAGE_ACCOUNTING_AUTOMATION",
+        "task_name": "Manage Accounting Automation",
+        "phase": "Unspecified"
+      },
+      {
+        "sequence": 20,
+        "functional_area_code": "ORA_FIN_GENERAL_LEDGER",
+        "functional_area_name": "General Ledger",
+        "task_code": "GL_MANAGE_SUSPENSE_ACCOUNTS",
+        "task_name": "Manage Suspense Accounts",
+        "phase": "Unspecified"
+      },
+      {
+        "sequence": 21,
+        "functional_area_code": "ORA_FIN_GENERAL_LEDGER",
+        "functional_area_name": "General Ledger",
+        "task_code": "GL_MANAGE_STATISTICAL_UNITS_OF_MEASURE",
+        "task_name": "Manage Statistical Units of Measure",
+        "phase": "Unspecified"
+      },
+      {
+        "sequence": 22,
+        "functional_area_code": "ORA_FIN_GENERAL_LEDGER",
+        "functional_area_name": "General Ledger",
+        "task_code": "GL_MANAGE_ACCOUNTING_AND_REPORTING_SEQUENCES",
+        "task_name": "Manage Accounting and Reporting Sequences",
+        "phase": "Unspecified"
+      },
+      {
+        "sequence": 23,
+        "functional_area_code": "ORA_FIN_GENERAL_LEDGER",
+        "functional_area_name": "General Ledger",
+        "task_code": "GL_MANAGE_JOURNAL_SOURCES",
+        "task_name": "Manage Journal Sources",
+        "phase": "Unspecified"
+      },
+      {
+        "sequence": 24,
+        "functional_area_code": "ORA_FIN_GENERAL_LEDGER",
+        "functional_area_name": "General Ledger",
+        "task_code": "GL_MANAGE_JOURNAL_CATEGORIES",
+        "task_name": "Manage Journal Categories",
+        "phase": "Unspecified"
+      },
+      {
+        "sequence": 25,
+        "functional_area_code": "ORA_FIN_GENERAL_LEDGER",
+        "functional_area_name": "General Ledger",
+        "task_code": "GL_MANAGE_JOURNAL_APPROVAL_RULES",
+        "task_name": "Manage Journal Approval Rules",
+        "phase": "Unspecified"
+      },
+      {
+        "sequence": 26,
+        "functional_area_code": "ORA_FIN_GENERAL_LEDGER",
+        "functional_area_name": "General Ledger",
+        "task_code": "GL_MANAGE_AUTOMATIC_POSTING_CRITERIA_SETS",
+        "task_name": "Manage AutoPost Criteria Sets",
+        "phase": "Unspecified"
+      },
+      {
+        "sequence": 27,
+        "functional_area_code": "ORA_FIN_GENERAL_LEDGER",
+        "functional_area_name": "General Ledger",
+        "task_code": "GL_MANAGE_JOURNAL_REVERSAL_CRITERIA_SETS",
+        "task_name": "Manage Journal Reversal Criteria Sets",
+        "phase": "Unspecified"
+      },
+      {
+        "sequence": 28,
+        "functional_area_code": "ORA_FIN_GENERAL_LEDGER",
+        "functional_area_name": "General Ledger",
+        "task_code": "ORA_GL_MANAGE_CLEARING_ACCOUNTS_RECONCILIATION",
+        "task_name": "Manage Clearing Accounts Reconciliation",
+        "phase": "Unspecified"
+      },
+      {
+        "sequence": 29,
+        "functional_area_code": "ORA_FIN_GENERAL_LEDGER",
+        "functional_area_name": "General Ledger",
+        "task_code": "GL_MANAGE_GENERAL_LEDGER_PROFILE_OPTIONS",
+        "task_name": "Manage General Ledger Profile Options",
+        "phase": "Unspecified"
+      },
+      {
+        "sequence": 30,
+        "functional_area_code": "ORA_FIN_GENERAL_LEDGER",
+        "functional_area_name": "General Ledger",
+        "task_code": "GL_MANAGE_GENERAL_LEDGER_DESCRIPTIVE_FLEXFIELDS",
+        "task_name": "Manage General Ledger Descriptive Flexfields",
+        "phase": "Unspecified"
+      },
+      {
+        "sequence": 31,
+        "functional_area_code": "ORA_FIN_GENERAL_LEDGER",
+        "functional_area_name": "General Ledger",
+        "task_code": "GL_MANAGE_GENERAL_LEDGER_LOOKUPS",
+        "task_name": "Manage General Ledger Lookup Values",
+        "phase": "Unspecified"
+      },
+      {
+        "sequence": 32,
+        "functional_area_code": "ORA_FIN_GENERAL_LEDGER",
+        "functional_area_name": "General Ledger",
+        "task_code": "GL_MANAGE_PROCESSING_SCHEDULES",
+        "task_name": "Manage Processing Schedules",
+        "phase": "Unspecified"
+      },
+      {
+        "sequence": 33,
+        "functional_area_code": "ORA_FIN_GENERAL_LEDGER",
+        "functional_area_name": "General Ledger",
+        "task_code": "GL_MANAGE_STORAGE_PARAMETERS",
+        "task_name": "Manage Storage Parameters",
+        "phase": "Unspecified"
+      },
+      {
+        "sequence": 34,
+        "functional_area_code": "ORA_FIN_GENERAL_LEDGER",
+        "functional_area_name": "General Ledger",
+        "task_code": "GL_LAUNCH_PROCESSING_TO_OPTIMIZE_SYSTEM",
+        "task_name": "Run Optimization",
+        "phase": "Unspecified"
+      },
+      {
+        "sequence": 35,
+        "functional_area_code": "ORA_FIN_GENERAL_LEDGER",
+        "functional_area_name": "General Ledger",
+        "task_code": "GL_MANAGE_ALLOCATION_AND_PERIODIC_ENTRIES",
+        "task_name": "Manage Allocations and Periodic Entries",
+        "phase": "Unspecified"
+      },
+      {
+        "sequence": 36,
+        "functional_area_code": "ORA_FIN_GENERAL_LEDGER",
+        "functional_area_name": "General Ledger",
+        "task_code": "GL_CREATE_REVALUATION_DEFINITION",
+        "task_name": "Manage Revaluations",
+        "phase": "Unspecified"
+      },
+      {
+        "sequence": 37,
+        "functional_area_code": "ORA_FIN_GENERAL_LEDGER",
+        "functional_area_name": "General Ledger",
+        "task_code": "ORA_MANAGE_ACCOUNTS_FOR_FX_TRANSFER_AND_FX_REVALUATION_IN_SPREADSHEET",
+        "task_name": "Manage Accounts for FX Transfer and FX Revaluation in Spreadsheet",
+        "phase": "Unspecified"
+      },
+      {
+        "sequence": 38,
+        "functional_area_code": "ORA_FIN_GENERAL_LEDGER",
+        "functional_area_name": "General Ledger",
+        "task_code": "GL_MANAGE_HISTORICAL_RATES",
+        "task_name": "Manage Historical Rates",
+        "phase": "Unspecified"
+      },
+      {
+        "sequence": 39,
+        "functional_area_code": "ORA_FIN_GENERAL_LEDGER",
+        "functional_area_name": "General Ledger",
+        "task_code": "GL_MANAGE_CLOSE_MONITOR_SETUP",
+        "task_name": "Manage Close Monitor Setup",
+        "phase": "Unspecified"
+      },
+      {
+        "sequence": 40,
+        "functional_area_code": "ORA_FIN_GENERAL_LEDGER",
+        "functional_area_name": "General Ledger",
+        "task_code": "GL_COMPLETE_PRIMARY_TO_SECONDARY_LEDGER_MAPPING",
+        "task_name": "Complete Primary to Secondary Ledger Mapping",
+        "phase": "Unspecified"
+      },
+      {
+        "sequence": 41,
+        "functional_area_code": "ORA_FIN_GENERAL_LEDGER",
+        "functional_area_name": "General Ledger",
+        "task_code": "ORA_GL_CREATE_CROSS_VALIDATION_RULES_IN_SPREADSHEET",
+        "task_name": "Create Cross Validation Rules in Spreadsheet",
+        "phase": "Unspecified"
+      },
+      {
+        "sequence": 42,
+        "functional_area_code": "ORA_FIN_GENERAL_LEDGER",
+        "functional_area_name": "General Ledger",
+        "task_code": "GL_VIEW_ACCOUNTING_CONFIGURATION_SUMMARY",
+        "task_name": "View Accounting Configuration Summary",
+        "phase": "Unspecified"
+      }
+    ]
+  },
+  "checks": [
+    {
+      "check_name": "OAuth login and token acquisition (standard and boss_scope)",
+      "category": "environment_authentication",
+      "status": "PASS",
+      "required": true,
+      "repository_evidence": [
+        "core/auth/fusionEnv.properties: environment=doyensys, restBaseUrl=https://fa-esds-dev1-saasfademo1.ds-fa.oraclepdemos.com",
+        "core/auth/fusion-oauth-authentication/SKILL.md: shared OAuth2 authorization-code workflow"
+      ],
+      "live_environment_evidence": [
+        "standard service: core/fusion-api/rest-api-client/scripts/fusion_rest_client.py login via core.auth.fusion-oauth-authentication; token cache refreshed after one 401/403-triggered re-login; subsequent authenticated GET (Run Book list) succeeded with HTTP 200.",
+        "boss service: core/fusion-api/rest-api-client/scripts/boss-rest_client.py obtained a boss_scope token via interactive browser login; subsequent authenticated BOSS GETs succeeded with HTTP 200."
+      ],
+      "failure_classification": null,
+      "review_reason": null,
+      "implementation_message": "Login to the configured Fusion environment (doyensys) succeeded for both the standard and BOSS OAuth scopes.",
+      "support_action": "None required.",
+      "recommended_remediation": "None required.",
+      "artifact_references": [],
+      "external_identifiers": [],
+      "notes": "Fusion release could not be determined from the calls made in this lightweight check; recorded as unknown in target_environment.release."
+    },
+    {
+      "check_name": "Repository catalog resolution: ERP / Financials / General Ledger",
+      "category": "catalog_readiness",
+      "status": "PASS",
+      "required": true,
+      "repository_evidence": [
+        "knowledge/setup-task-catalog/effective/Offerings_catalog.json: FeatureCode=XLE_FINANCIALS_JUR, FeatureName=Financials, FeatureType=OFFERING, EnabledFlag=Y",
+        "knowledge/setup-task-catalog/effective/offering-functional-area-task-catalog.json#offerings.XLE_FINANCIALS_JUR.functionalAreas.ORA_FIN_GENERAL_LEDGER (functionalAreaName=General Ledger, isFeatureEnabledFlag=true, 42 task occurrences / 37 unique task codes)",
+        "knowledge/setup-task-catalog/effective/pillars-offerings-mapping.json: pillar=ERP, offeringSlug=financials",
+        "pillars/erp/financials/general-ledger/SKILL.md (resolved pillar skill path)"
+      ],
+      "live_environment_evidence": [
+        "Cross-confirmed live via the available-offerings and tasksByFeature checks below: the live environment returned the same offering code (XLE_FINANCIALS_JUR) and the same 37 unique General Ledger task codes as this repository catalog."
+      ],
+      "failure_classification": null,
+      "review_reason": null,
+      "implementation_message": "The General Ledger functional area and its setup tasks were resolved against the repository's effective setup-task catalog for the Financials offering.",
+      "support_action": "None required.",
+      "recommended_remediation": "None required.",
+      "artifact_references": [],
+      "external_identifiers": [],
+      "notes": "Scope narrowed to the General Ledger functional area only, at the user's request, for a lightweight check; the Financials offering has additional functional areas not assessed here."
+    },
+    {
+      "check_name": "Live offering/functional-area availability and opt-in: Financials / General Ledger",
+      "category": "offering_functional_area_readiness",
+      "status": "PASS",
+      "required": true,
+      "repository_evidence": [
+        "knowledge/setup-task-catalog/effective/Offerings_catalog.json: XLE_FINANCIALS_JUR EnabledFlag=Y"
+      ],
+      "live_environment_evidence": [
+        "GET core/fusion-api/fsm-rest-client/scripts/available-setup-entities.py --entity offering (BOSS, boss_scope): live available-offerings listing includes {\"Offering Name\": \"Financials\", \"Offering Shortname (Code)\": \"XLE_FINANCIALS_JUR\"}.",
+        "GET /api/boss/extraction/queries/ora/commonSetup/features/v1/availableSetupFunctionalAreasByOffering?parentShortName=XLE_FINANCIALS_JUR (boss_scope): returned featureShortName=ORA_FIN_GENERAL_LEDGER, featureName=General Ledger, isFeatureEnabledFlag=true, featureId=100000000120998, mappingId=100000010868176."
+      ],
+      "failure_classification": null,
+      "review_reason": null,
+      "implementation_message": "The Financials offering is available in this environment and the General Ledger functional area is enabled/opted in.",
+      "support_action": "None required.",
+      "recommended_remediation": "None required.",
+      "artifact_references": [],
+      "external_identifiers": [
+        "featureId=100000000120998",
+        "mappingId=100000010868176"
+      ],
+      "notes": "Only the General Ledger functional area's opt-in state was verified for this narrow check; other Financials functional areas were not checked."
+    },
+    {
+      "check_name": "Live setup-task identity/relationship match: General Ledger tasks (full pagination)",
+      "category": "setup_task_readiness",
+      "status": "PASS",
+      "required": true,
+      "repository_evidence": [
+        "knowledge/setup-task-catalog/effective/offering-functional-area-task-catalog.json#offerings.XLE_FINANCIALS_JUR.functionalAreas.ORA_FIN_GENERAL_LEDGER.tasks: 42 task occurrences, 37 unique taskShortName codes."
+      ],
+      "live_environment_evidence": [
+        "GET /api/boss/extraction/queries/ora/commonSetup/tasks/v1/$en/tasksByFeature?featureShortName=ORA_FIN_GENERAL_LEDGER&offeringShortName=XLE_FINANCIALS_JUR&$limit=100 (boss_scope): HTTP 200, 42 items returned, hasMore=false (full pagination). Live unique task-code set (37 codes) matches the repository catalog's unique task-code set exactly; no missing, extra, or mismatched task identities."
+      ],
+      "failure_classification": null,
+      "review_reason": null,
+      "implementation_message": "Every General Ledger setup task in the repository catalog was found, with matching identity, in the live environment's task list for this offering/functional area.",
+      "support_action": "None required.",
+      "recommended_remediation": "None required.",
+      "artifact_references": [],
+      "external_identifiers": [],
+      "notes": "The tasksByFeature route does not return an explicit task-dependency graph, so dependency-cycle detection was not independently verified from this read route; task identity and relationship-to-offering/functional-area were fully verified."
+    },
+    {
+      "check_name": "Data Loader API accessibility",
+      "category": "data_loader_readiness",
+      "status": "REVIEW NEEDED",
+      "required": true,
+      "repository_evidence": [
+        "core/data-loader/scripts/data_loader_metadata.py::BUSINESS_OBJECTS_PATH = /hcmRestApi/resources/latest/dataLoaderBusinessObjects"
+      ],
+      "live_environment_evidence": [
+        "GET /hcmRestApi/resources/latest/dataLoaderBusinessObjects?onlyData=true&limit=1&offset=0 via core/fusion-api/rest-api-client/scripts/fusion_rest_client.py (standard scope, standard-service token): HTTP 403. Per policy, the cached token was refreshed once (one force-login) and the identical bounded GET was retried; it returned HTTP 403 again. No further retry was attempted."
+      ],
+      "failure_classification": "authorization_or_privilege",
+      "review_reason": "confirmed_issue",
+      "implementation_message": "Access to the Data Loader setup-data API could not be confirmed for this user/environment; a valid sign-in was obtained, but the Data Loader collection request was still refused.",
+      "support_action": "FSCR support: confirm the dataLoaderBusinessObjects collection path and standard-service scope used are correct for this Fusion release/pod; capture the Fusion ECID/request ID from a reproduction if deeper diagnosis is needed.",
+      "recommended_remediation": "Ask your Fusion application administrator to confirm this user has the privilege to access the Data Loader / HCM REST business-object collection API in this environment, then retry.",
+      "artifact_references": [],
+      "external_identifiers": [],
+      "notes": "This check only establishes Data Loader collection-API accessibility, not object registration, templates, schemas, or load/write privileges, which were not assessed. A 403 alone does not identify which specific role or privilege is missing."
+    },
+    {
+      "check_name": "Run Book listing connectivity",
+      "category": "runbook_read_readiness",
+      "status": "PASS",
+      "required": true,
+      "repository_evidence": [
+        "core/runbook/SKILL.md: list-runbooks read-only subcommand"
+      ],
+      "live_environment_evidence": [
+        "core/runbook/scripts/runbook_rest.py list-runbooks (standard scope): HTTP 200, runbooks=[], count=0, hasMore=false."
+      ],
+      "failure_classification": null,
+      "review_reason": null,
+      "implementation_message": "Run Book listing succeeded and returned no existing Run Books for this user in this environment.",
+      "support_action": "None required.",
+      "recommended_remediation": "None required.",
+      "artifact_references": [],
+      "external_identifiers": [],
+      "notes": "An empty list proves listing connectivity only, per the full_readiness stage boundary; it does not verify Run Book write access."
+    },
+    {
+      "check_name": "Run Book existing-journey detail-read readiness",
+      "category": "runbook_read_readiness",
+      "status": "REVIEW NEEDED",
+      "required": true,
+      "repository_evidence": [
+        "shared/validation/prevalidation/references/execution-contract.md: 'In full_readiness, an empty list proves listing only: existing-book read readiness is REVIEW NEEDED until a readable example exists.'"
+      ],
+      "live_environment_evidence": [
+        "list-runbooks returned zero Run Books for this user, so no existing journey/task example was available to read."
+      ],
+      "failure_classification": "transport_or_environment",
+      "review_reason": "framework_limitation",
+      "implementation_message": "Whether an existing Run Book's journey and task details can be read could not be verified, because this user has no existing Run Book in this environment yet.",
+      "support_action": "None required; this will resolve naturally once a Run Book exists.",
+      "recommended_remediation": "No action needed for this sanity check. If/when an implementation Run Book is created, a follow-up assessment can confirm detail-read access against a real journey.",
+      "artifact_references": [],
+      "external_identifiers": [],
+      "notes": "This is an expected, structural outcome for any environment/user with no existing Run Book yet, not a defect found in this environment."
+    },
+    {
+      "check_name": "Consolidated authentication / authorization / transport / catalog-registration connectivity",
+      "category": "privilege_connectivity",
+      "status": "PASS",
+      "required": true,
+      "repository_evidence": [],
+      "live_environment_evidence": [
+        "All issued HTTP requests in this check (BOSS available-offerings, BOSS availableSetupFunctionalAreasByOffering, BOSS tasksByFeature, standard-service Run Book list, standard-service Data Loader probe) reached the configured Fusion origin https://fa-esds-dev1-saasfademo1.ds-fa.oraclepdemos.com and received real HTTP responses (200 or 403); no transport-level failures, timeouts, or redirect/origin rejections occurred."
+      ],
+      "failure_classification": null,
+      "review_reason": null,
+      "implementation_message": "Network transport, authentication, and catalog-registered request handling all worked correctly end to end for this environment and client.",
+      "support_action": "None required.",
+      "recommended_remediation": "None required.",
+      "artifact_references": [],
+      "external_identifiers": [],
+      "notes": "One specific authorization finding (the Data Loader collection API 403) is recorded separately under data_loader_readiness and is not duplicated here; transport and authentication for all other calls succeeded."
+    }
+  ],
+  "overall_decision": "NOT READY"
+}

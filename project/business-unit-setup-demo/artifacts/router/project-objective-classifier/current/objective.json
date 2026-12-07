@@ -1,0 +1,14 @@
+{
+  "$schema": "../../../../../../schemas/implementation-objective.schema.json",
+  "objective": "Standalone FSCR environment readiness check for ERP Financials General Ledger",
+  "customer": "Doyensys (krsethur)",
+  "pillars": [
+    "ERP"
+  ],
+  "offerings": [
+    "Financials"
+  ],
+  "countries": [],
+  "industry": "TBD",
+  "implementation_phase": "discovery"
+}

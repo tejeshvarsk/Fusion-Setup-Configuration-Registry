@@ -1,0 +1,32 @@
+{
+  "tasks": [
+    {
+      "ID": "FUN_MANAGE_BUSINESS_UNIT",
+      "Phase": "Unspecified",
+      "Oracle Setup Task / Activity": "Manage Business Unit",
+      "Evidence": "Explicitly selected task: create Business Unit 'SK Business Unit 2' under the same Legal Entity and Ledger as the existing 'SK Business Unit'.",
+      "Source Task Name": "Manage Business Unit",
+      "Match Status": "matched",
+      "Match Method": "exact-name",
+      "Confidence": 1.0,
+      "Matched Task Code": "FUN_MANAGE_BUSINESS_UNIT",
+      "Matched Task Name": "Manage Business Unit",
+      "Match Rationale": "Exact normalized source task name match in the current setup-task catalog.",
+      "Data Paths": [],
+      "Notes": "Mandatory: True. Resolver sequence (catalog displaySequence): 102.",
+      "Offering": "Financials",
+      "Functional Area": "Organization Structures",
+      "Source Reference": "knowledge/setup-task-catalog/effective/offering-functional-area-task-catalog.json#offerings.XLE_FINANCIALS_JUR.functionalAreas.ORA_ASK_ORGANIZATION_STRUCTURE.tasks[taskShortName=FUN_MANAGE_BUSINESS_UNIT]",
+      "Resolver Sequence": 1,
+      "Offering Context Status": "matched"
+    }
+  ],
+  "catalog_validation": {
+    "method": "exact-name",
+    "catalog": "knowledge/setup-task-catalog/effective/setupTasksAll.json",
+    "matched": 1,
+    "unmatched": 0,
+    "ambiguous": 0,
+    "total": 1
+  }
+}
